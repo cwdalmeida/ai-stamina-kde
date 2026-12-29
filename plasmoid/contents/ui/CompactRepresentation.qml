@@ -111,13 +111,41 @@ MouseArea {
                         color: Kirigami.Theme.textColor
                     }
 
-                    PlasmaComponents.Label {
+                    // Beside a chart the name reads upwards, which saves most
+                    // of its width. A long one shrinks to the panel's height.
+                    Item {
+                        id: name
+                        readonly property bool upright: group.chartReading !== null && !group.stacked
+                            && compactRoot.height >= Kirigami.Units.gridUnit * 3
+                        readonly property real room: compactRoot.height - Kirigami.Units.smallSpacing
                         visible: root.showNames
-                        text: group.modelData.descriptor.display_name
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                        // Measured apart from the label, whose own size depends on
+                        // the room it gets. Layouts round sizes, hence the slack.
+                        readonly property real textLength: Math.ceil(nameMetrics.advanceWidth) + 2
+                        readonly property real textHeight: Math.ceil(nameMetrics.height)
+                        implicitWidth: name.upright ? name.textHeight : name.textLength
+                        implicitHeight: name.upright ? Math.min(name.textLength, name.room) : name.textHeight
+                        Layout.fillWidth: !name.upright
                         Layout.rightMargin: group.chartOnly ? 0 : Kirigami.Units.smallSpacing
+
+                        TextMetrics {
+                            id: nameMetrics
+                            text: nameLabel.text
+                            font: Kirigami.Theme.defaultFont
+                        }
+                        PlasmaComponents.Label {
+                            id: nameLabel
+                            anchors.centerIn: parent
+                            width: name.upright ? parent.height : parent.width
+                            rotation: name.upright ? -90 : 0
+                            text: group.modelData.descriptor.display_name
+                            textFormat: Text.PlainText
+                            // Qt would shorten the name rather than shrink it.
+                            elide: name.upright ? Text.ElideNone : Text.ElideRight
+                            font: Kirigami.Theme.defaultFont
+                            fontSizeMode: name.upright ? Text.HorizontalFit : Text.FixedSize
+                            minimumPointSize: 5
+                        }
                     }
 
                     PlasmaComponents.Label {
