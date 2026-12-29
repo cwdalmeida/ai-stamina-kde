@@ -261,6 +261,14 @@ TestCase {
         compare(Logic.historyMinutes(undefined, 300), 300)
     }
 
+    function test_blueIsRecognized() {
+        verify(Logic.isBlue(Qt.color("#3daee9")))
+        verify(Logic.isBlue(Qt.color("#257de0")))
+        verify(!Logic.isBlue(Qt.color("#cc5e3d")))
+        verify(!Logic.isBlue(Qt.color("#da4453")))
+        verify(!Logic.isBlue(Qt.color("#808080")))
+    }
+
     function test_chartPointerReadsTheNearestReading() {
         const at = minutes => (now + minutes * 60000) / 1000
         const session = [[at(-90), 0], [at(-30), 60], [at(0), 20]]

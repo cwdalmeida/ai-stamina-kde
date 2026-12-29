@@ -61,7 +61,8 @@ visible and says what to do.
   and red as in the popup. Money, credits, and reset counts stay numbers.
   **Numbers, bars, and chart** adds a chart of each tool's first percentage,
   like Plasma's system monitors: its peaks show when the limit was being used
-  over the last five hours, or any time span you set.
+  over the last five hours, or any time span you set. A blue layer over them
+  shows how much was left or used, from 0 to 100%.
 - **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
   over time in the popup. Set the time span in minutes, from 2 to 10,080
   (seven days), in Settings or right in the popup; it starts at 10. It's off until you turn it

@@ -343,6 +343,11 @@ function seriesColor(index, dark) {
     return colors[Math.max(index, 0) % colors.length]
 }
 
+// Whether a color would be taken for the series' blue.
+function isBlue(color) {
+    return color.hslSaturation > 0.2 && color.hslHue > 0.5 && color.hslHue < 0.7
+}
+
 function interpolated(before, after, ms) {
     const from = before[0] * 1000
     const to = after[0] * 1000

@@ -372,7 +372,7 @@ KCM.ScrollViewKCM {
                     QQC2.Label {
                         Layout.fillWidth: true
                         visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
-                        text: i18n("Peaks show when a limit was being used. The busiest moment fills the height.")
+                        text: i18n("Peaks show when a limit was being used; the busiest moment fills the height. The blue layer shows how much is left or used, from 0 to 100%.")
                         wrapMode: Text.WordWrap
                         opacity: 0.7
                     }

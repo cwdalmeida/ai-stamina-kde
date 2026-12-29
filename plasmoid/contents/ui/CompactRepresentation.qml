@@ -11,6 +11,8 @@ MouseArea {
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property int markSize: Kirigami.Units.iconSizes.small
+    readonly property bool darkSurface: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor)
+        === Kirigami.ColorUtils.Dark
     // Charts use the panel's thickness: its height, or its width when vertical.
     readonly property real chartWidth: vertical
         ? Math.max(Kirigami.Units.gridUnit * 2, Math.min(width - Kirigami.Units.smallSpacing * 2, Kirigami.Units.gridUnit * 6))
@@ -177,14 +179,32 @@ MouseArea {
                     visible: active
                     Layout.preferredWidth: compactRoot.chartWidth
                     Layout.preferredHeight: compactRoot.chartHeight
-                    sourceComponent: UsageArea {
-                        lineColor: root.barColor(group.chartReading.rawUsed)
-                        points: Logic.consumptionPoints(
-                            (root.history[group.modelData.provider_id] || {})[group.chartReading.metric] || [],
-                            root.now,
-                            root.panelMinutes,
-                            Math.max(Math.round(width / 2), 2)
-                        )
+                    sourceComponent: Item {
+                        id: layers
+                        readonly property var readings:
+                            (root.history[group.modelData.provider_id] || {})[group.chartReading.metric] || []
+                        readonly property color barColor: root.barColor(group.chartReading.rawUsed)
+
+                        // When it was used: peaks in the bar's color, or in
+                        // orange when that is as blue as the layer above.
+                        UsageArea {
+                            anchors.fill: parent
+                            lineColor: Logic.isBlue(layers.barColor)
+                                ? Logic.seriesColor(1, compactRoot.darkSurface) : layers.barColor
+                            points: Logic.consumptionPoints(
+                                layers.readings, root.now, root.panelMinutes, Math.max(Math.round(width / 2), 2)
+                            )
+                        }
+                        // How much was left or used, from 0 to 100%.
+                        UsageArea {
+                            anchors.fill: parent
+                            showsBaseline: false
+                            fillOpacity: 0.2
+                            lineColor: Logic.seriesColor(0, compactRoot.darkSurface)
+                            points: Logic.chartPoints(
+                                layers.readings, root.now - root.panelMinutes * 60 * 1000, root.now, root.usageMode
+                            )
+                        }
                     }
                 }
             }
