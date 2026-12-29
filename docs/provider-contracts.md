@@ -115,7 +115,8 @@ team's shared pool.
 
 ## Antigravity
 
-- Auth: Secret Service service `gemini`, username `antigravity`
+- Auth: Secret Service service `gemini`, username `antigravity-unified`, then
+  `antigravity`, which older clients use
 - OAuth refresh metadata: resolved at runtime from the installed Antigravity IDE
   bundle; no OAuth client credentials are shipped in this repository
 - Refresh: `POST https://oauth2.googleapis.com/token`

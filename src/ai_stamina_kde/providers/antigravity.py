@@ -48,7 +48,8 @@ PROVIDER_ID = "antigravity"
 DISPLAY = "Antigravity"
 ICON = "provider-antigravity.svg"
 SECRET_SERVICE = "gemini"
-SECRET_USERNAME = "antigravity"
+# Newer clients save the sign-in under the first name, older ones the second.
+SECRET_USERNAMES = ("antigravity-unified", "antigravity")
 PRODUCTION_BASE = "https://cloudcode-pa.googleapis.com"
 DAILY_BASE = "https://daily-cloudcode-pa.googleapis.com"
 # The plan and the project are read from production first.
@@ -232,8 +233,12 @@ class AntigravityAuthStore:
         return cache_directory(self.environment.value("XDG_CACHE_HOME")) / "antigravity-auth.json"
 
     def load(self) -> Optional[AntigravityCredentials]:
-        raw = self.secrets.lookup(SECRET_SERVICE, SECRET_USERNAME)
-        return self.decode(raw) if raw is not None else None
+        for username in SECRET_USERNAMES:
+            raw = self.secrets.lookup(SECRET_SERVICE, username)
+            credentials = self.decode(raw) if raw is not None else None
+            if credentials is not None:
+                return credentials
+        return None
 
     def usable_access_token(self, credentials: AntigravityCredentials) -> Optional[str]:
         access = non_empty(credentials.access_token)

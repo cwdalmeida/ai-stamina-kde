@@ -419,3 +419,20 @@ def test_proc_inspector_reads_own_processes(tmp_path):
     assert command_line.environment_value("ANTIGRAVITY_CSRF_TOKEN") == "abc"
     assert inspector.listening_ports(4242) == [9000]
     assert ProcInspector(root=proc, uid=os.getuid() + 1).processes() == []
+
+
+@pytest.mark.parametrize(("stored", "expected"), [
+    ({"antigravity-unified": "new", "antigravity": "old"}, "new"),
+    ({"antigravity": "old"}, "old"),
+    ({"antigravity-unified": "{}", "antigravity": "old"}, "old"),
+    ({}, None),
+])
+def test_login_is_found_under_the_new_and_the_old_name(tmp_path, stored, expected):
+    class Secrets:
+        def lookup(self, service, username):
+            assert service == "gemini"
+            return stored.get(username)
+
+    auth = AntigravityAuthStore(environment({"XDG_CACHE_HOME": str(tmp_path)}), secret_store=Secrets())
+    credentials = auth.load()
+    assert (credentials.access_token if credentials else None) == expected
