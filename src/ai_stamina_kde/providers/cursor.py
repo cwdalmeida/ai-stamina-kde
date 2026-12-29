@@ -347,7 +347,7 @@ class CursorProvider:
             )
         else:
             # The CLI's own login is only read. Its renewed token is kept in
-            # AI Usage's private cache for as long as that refresh token is
+            # AI Stamina's private cache for as long as that refresh token is
             # the stored one; Cursor's answer carries no new refresh token.
             expiration = jwt_expiration(token) or (self._utc_now() + timedelta(hours=1))
             self._auth.token_cache().store(token, expiration, refresh_token)

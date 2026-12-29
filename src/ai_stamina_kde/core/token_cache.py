@@ -11,7 +11,7 @@ from .storage import atomic_write_private
 
 
 class DerivedTokenCache:
-    """A private cache for an access token AI Usage renewed itself.
+    """A private cache for an access token AI Stamina renewed itself.
 
     Used only where the tool's own store must not be written. The file is
     mode 0600, holds the short-lived access token, its expiry, and a SHA-256
@@ -64,4 +64,4 @@ class DerivedTokenCache:
 
 def cache_directory(xdg_cache_home: Optional[str]) -> Path:
     root = Path(xdg_cache_home).expanduser() if xdg_cache_home else Path.home() / ".cache"
-    return root / "ai-usage-kde"
+    return root / "ai-stamina-kde"

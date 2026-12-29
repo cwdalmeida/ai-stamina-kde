@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from conftest import fixture
-from ai_usage_kde.core.auth import (
+from ai_stamina_kde.core.auth import (
     CODEX_KEYRING_SERVICE,
     ClaudeAuthStore,
     ClaudeCredentials,
@@ -17,7 +17,7 @@ from ai_usage_kde.core.auth import (
     load_claude_credentials,
     load_codex_credentials,
 )
-from ai_usage_kde.core.environment import LoginShellEnvironment
+from ai_stamina_kde.core.environment import LoginShellEnvironment
 
 
 def _environment(values=None):

@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from ai_usage_kde.core.discovery import detect_installed_providers
-from ai_usage_kde.core.environment import LoginShellEnvironment
+from ai_stamina_kde.core.discovery import detect_installed_providers
+from ai_stamina_kde.core.environment import LoginShellEnvironment
 
 
 class _Environment:

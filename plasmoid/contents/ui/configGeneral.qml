@@ -57,7 +57,7 @@ KCM.ScrollViewKCM {
     // The widget's own readings, shared in memory. The page never runs a
     // second helper: it could race the widget's token refreshes or skip a
     // rate-limit wait.
-    readonly property var statusChannel: Plasmoid.internalAction("aiUsageStatus")
+    readonly property var statusChannel: Plasmoid.internalAction("aiStaminaStatus")
     readonly property var widgetStatus: Logic.parseJson(
         page.statusChannel ? page.statusChannel.summary : "", null
     )
@@ -268,7 +268,7 @@ KCM.ScrollViewKCM {
     function checkForUpdates() {
         page.checkingUpdate = true
         page.updateMessage = ""
-        updateSource.connectSource("python3 -m ai_usage_kde --check-update")
+        updateSource.connectSource("python3 -m ai_stamina_kde --check-update")
     }
 
     Component.onCompleted: {
@@ -303,7 +303,7 @@ KCM.ScrollViewKCM {
                 else if (page.updateInfo.update_available)
                     page.updateMessage = i18n("Version %1 is available.", page.updateInfo.latest_version)
                 else
-                    page.updateMessage = i18n("AI Usage is up to date.")
+                    page.updateMessage = i18n("AI Stamina is up to date.")
             } catch (error) {
                 page.updateMessage = i18n("Could not check for updates.")
             }
@@ -734,7 +734,7 @@ KCM.ScrollViewKCM {
 
                         Kirigami.Heading {
                             level: 3
-                            text: i18n("AI Usage %1", page.version)
+                            text: i18n("AI Stamina for KDE %1", page.version)
                         }
                         QQC2.Label {
                             Layout.fillWidth: true
@@ -756,7 +756,7 @@ KCM.ScrollViewKCM {
                     QQC2.Button {
                         text: i18n("Source Code")
                         icon.name: "internet-services"
-                        onClicked: Qt.openUrlExternally("https://github.com/burakgon/ai-usage-kde-widget")
+                        onClicked: Qt.openUrlExternally("https://github.com/cwdalmeida/ai-usage-kde-widget")
                     }
                     Item {
                         Layout.fillWidth: true
@@ -792,7 +792,7 @@ KCM.ScrollViewKCM {
             parent: page
             anchors.centerIn: parent
             modal: true
-            title: i18n("Remove AI Usage?")
+            title: i18n("Remove AI Stamina?")
             standardButtons: QQC2.Dialog.Cancel | QQC2.Dialog.Ok
             onAccepted: Plasmoid.internalAction("remove").trigger()
             onClosed: destroy()

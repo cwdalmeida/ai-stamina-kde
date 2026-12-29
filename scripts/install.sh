@@ -31,15 +31,10 @@ python3 -m pip install \
     --break-system-packages \
     "$project_directory"
 
-if kpackagetool6 -t Plasma/Applet -s com.bgn.aiusage >/dev/null 2>&1; then
+if kpackagetool6 -t Plasma/Applet -s io.github.cwdalmeida.aistamina >/dev/null 2>&1; then
     kpackagetool6 -t Plasma/Applet -u "$project_directory/plasmoid"
 else
     kpackagetool6 -t Plasma/Applet -i "$project_directory/plasmoid"
-fi
-
-legacy_cache="${XDG_CACHE_HOME:-${HOME}/.cache}/ai-usage-kde/retry-state.json"
-if [ -f "$legacy_cache" ]; then
-    rm -f -- "$legacy_cache"
 fi
 
 if [ "$restart_plasma" = true ]; then
@@ -51,4 +46,4 @@ if [ "$restart_plasma" = true ]; then
     fi
 fi
 
-echo "AI Usage 2.2.1 installed."
+echo "AI Stamina for KDE 2.2.1 installed."

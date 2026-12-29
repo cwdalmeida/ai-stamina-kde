@@ -19,7 +19,7 @@ from .core.update import check_for_update
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
-        prog="ai-usage-kde",
+        prog="ai-stamina-kde",
         description="Read local AI CLI sessions and print subscription usage as JSON.",
     )
     result.add_argument("--json", action="store_true", help="Print JSON (the default).")

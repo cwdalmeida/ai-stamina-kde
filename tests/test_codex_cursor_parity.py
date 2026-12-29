@@ -6,15 +6,15 @@ from datetime import timedelta
 import pytest
 
 from conftest import fixture
-from ai_usage_kde.core.auth import CodexAuthStore, SecretToolStore
-from ai_usage_kde.core.model import ProviderStatus
-from ai_usage_kde.providers.codex import (
+from ai_stamina_kde.core.auth import CodexAuthStore, SecretToolStore
+from ai_stamina_kde.core.model import ProviderStatus
+from ai_stamina_kde.providers.codex import (
     RESET_CREDITS_URL,
     USAGE_URL,
     CodexProvider,
     _plan_label,
 )
-from ai_usage_kde.providers.cursor import (
+from ai_stamina_kde.providers.cursor import (
     ACCESS_KEY,
     MEMBERSHIP_KEY,
     REFRESH_KEY,
@@ -227,7 +227,7 @@ def test_cli_login_is_renewed_in_a_private_cache_and_never_written_back(tmp_path
     assert usage.status == ProviderStatus.OK
     assert poster.urls[0] == REFRESH_URL
     assert json.loads((tmp_path / "config/cursor/auth.json").read_text()) == cli
-    cache = tmp_path / "cache/ai-usage-kde/cursor-cli-auth.json"
+    cache = tmp_path / "cache/ai-stamina-kde/cursor-cli-auth.json"
     assert os.stat(cache).st_mode & 0o777 == 0o600
     assert "cli-refresh" not in cache.read_text()
 

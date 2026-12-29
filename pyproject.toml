@@ -1,5 +1,5 @@
 [project]
-name = "ai-usage-kde"
+name = "ai-stamina-kde"
 version = "2.2.1"
 description = "Native KDE Plasma 6 widget showing AI coding subscription usage"
 requires-python = ">=3.11"
@@ -10,7 +10,7 @@ dependencies = []
 test = ["pytest>=8"]
 
 [project.scripts]
-ai-usage-kde = "ai_usage_kde.cli:main"
+ai-stamina-kde = "ai_stamina_kde.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
-include = ["ai_usage_kde*"]
+include = ["ai_stamina_kde*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

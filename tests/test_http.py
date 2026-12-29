@@ -1,7 +1,7 @@
 import urllib.request
 from urllib.parse import urlencode
 
-from ai_usage_kde.core import http
+from ai_stamina_kde.core import http
 
 
 class _FakeResp:

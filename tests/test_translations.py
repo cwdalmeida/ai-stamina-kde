@@ -43,7 +43,7 @@ def _catalog(field):
 
 def _helper_messages():
     """The sentences in the helper's code, with a stand-in for each value."""
-    package = ROOT / "src" / "ai_usage_kde"
+    package = ROOT / "src" / "ai_stamina_kde"
     paths = [*(package / "providers").glob("*.py"),
              package / "core" / "update.py", package / "core" / "snapshot.py"]
     messages = set()

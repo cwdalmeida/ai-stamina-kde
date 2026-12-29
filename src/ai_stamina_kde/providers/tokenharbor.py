@@ -1,6 +1,6 @@
 """Token Harbor's weekly allowance.
 
-AI Usage never asks for a Token Harbor key. It reuses the one `tokenharbor
+AI Stamina never asks for a Token Harbor key. It reuses the one `tokenharbor
 connect` already saved, `TOKENHARBOR_API_KEY` from the login shell, or the key
 Claude Code is pointed at Token Harbor with, and sends it only to Token
 Harbor's documented allowance endpoint.

@@ -3,11 +3,11 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from conftest import fixture
-from ai_usage_kde.core.auth import CodexAuthStore, SecretToolStore
-from ai_usage_kde.core.environment import LoginShellEnvironment
-from ai_usage_kde.core.http import HttpResponse
-from ai_usage_kde.core.model import ProviderStatus
-from ai_usage_kde.providers.codex import (
+from ai_stamina_kde.core.auth import CodexAuthStore, SecretToolStore
+from ai_stamina_kde.core.environment import LoginShellEnvironment
+from ai_stamina_kde.core.http import HttpResponse
+from ai_stamina_kde.core.model import ProviderStatus
+from ai_stamina_kde.providers.codex import (
     CLIENT_ID,
     REFRESH_URL,
     USAGE_URL,

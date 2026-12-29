@@ -14,9 +14,9 @@
         "Description": "AI coding subscription usage in your Plasma panel",
         "Description[pt_BR]": "O uso das suas assinaturas de IA no painel do Plasma",
         "Icon": "speedometer",
-        "Id": "com.bgn.aiusage",
+        "Id": "io.github.cwdalmeida.aistamina",
         "License": "MIT",
-        "Name": "AI Usage",
+        "Name": "AI Stamina for KDE",
         "Version": "2.2.1"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

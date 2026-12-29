@@ -1,6 +1,6 @@
 <div align="center">
 
-# AI Usage — KDE Plasma widget
+# AI Stamina for KDE
 
 **Every AI coding limit, native in your Plasma panel.**
 
@@ -11,15 +11,18 @@
 
 <br>
 
-<img src="docs/preview.png" alt="AI Usage open above its panel item in a dark KDE Plasma session. Claude Code has 42% of its session left and is on pace to run out in 2h 2m, 64% of its weekly limit, extra usage, and two banked resets. Codex, Cursor, and Antigravity follow." width="1100">
+<img src="docs/preview.png" alt="The widget open above its panel item in a dark KDE Plasma session. Claude Code has 42% of its session left and is on pace to run out in 2h 2m, 64% of its weekly limit, extra usage, and two banked resets. Codex, Cursor, and Antigravity follow." width="1100">
 
 </div>
 
-AI Usage shows how much of each AI coding tool's limits you have left, and
+AI Stamina for KDE shows how much of each AI coding tool's limits you have left, and
 when they reset, right in your Plasma panel. It reuses the logins your tools
-already have, so there is nothing to set up. It is the Linux companion of the
-[AI Usage menu bar app](https://github.com/burakgon/ai-usage-menubar) for
-macOS.
+already have, so there is nothing to set up.
+
+It is an independent fork of
+[AI Usage](https://github.com/burakgon/ai-usage-kde-widget) by Burak, with its
+own identifier, so both can be installed side by side. It is not an official
+KDE project.
 
 ## Supported tools
 
@@ -80,7 +83,7 @@ visible and says what to do.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
-<img src="docs/settings.png" alt="AI Usage settings in a dark KDE Plasma session: display and refresh options, then a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
+<img src="docs/settings.png" alt="The widget's settings in a dark KDE Plasma session: display and refresh options, then a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
 
 Fresh installs track every tool, show Claude Code and Codex in the panel with
 their weekly limits, display what is left, and refresh every five minutes.
@@ -110,8 +113,8 @@ selected space runs on, this one included.
 The script installs the dependency-free Python helper into the user Python
 site, installs or upgrades the plasmoid, and optionally reloads Plasma.
 
-Then right-click the panel, choose **Add Widgets…**, search for **AI Usage**,
-and add it. The first launch opens Settings once.
+Then right-click the panel, choose **Add Widgets…**, search for
+**AI Stamina for KDE**, and add it. The first launch opens Settings once.
 
 Manual installation remains available:
 
@@ -125,16 +128,16 @@ Use `-u plasmoid` instead of `-i` when the package is already installed.
 ## Helper CLI
 
 ```bash
-ai-usage-kde --json
-ai-usage-kde --providers=claude,codex
-ai-usage-kde --providers=claude,codex --reset-details=claude,codex
-ai-usage-kde --providers=codex --login-tags=claude
-ai-usage-kde --catalog
-ai-usage-kde --check-update
-ai-usage-kde --share-only --share-order=claude,codex --share-mode=used
-ai-usage-kde --share-remove
-ai-usage-kde --providers=claude,codex --history
-ai-usage-kde --history-remove
+ai-stamina-kde --json
+ai-stamina-kde --providers=claude,codex
+ai-stamina-kde --providers=claude,codex --reset-details=claude,codex
+ai-stamina-kde --providers=codex --login-tags=claude
+ai-stamina-kde --catalog
+ai-stamina-kde --check-update
+ai-stamina-kde --share-only --share-order=claude,codex --share-mode=used
+ai-stamina-kde --share-remove
+ai-stamina-kde --providers=claude,codex --history
+ai-stamina-kde --history-remove
 ```
 
 The JSON v2 response includes the provider catalog, detected provider IDs,
@@ -176,7 +179,7 @@ subscription usage.
 <summary><b>Why isn't <code>CLAUDE_CODE_OAUTH_TOKEN</code> used?</b></summary>
 
 Setup tokens don't include the profile scope Claude's usage endpoint requires.
-Sign in to Claude Code normally and AI Usage picks up that login.
+Sign in to Claude Code normally and AI Stamina picks up that login.
 
 </details>
 
@@ -184,7 +187,7 @@ Sign in to Claude Code normally and AI Usage picks up that login.
 <summary><b>Cursor says its editor login is encrypted.</b></summary>
 
 Cursor 3.27 and later encrypt the editor's saved login with a key only Cursor
-can read, and AI Usage doesn't open another app's private storage. It reads
+can read, and AI Stamina doesn't open another app's private storage. It reads
 the Cursor CLI's login instead: install the
 [Cursor CLI](https://cursor.com/docs/cli/installation) and run `agent login`
 once.
@@ -195,21 +198,21 @@ once.
 <summary><b>Antigravity shows no quota.</b></summary>
 
 Google doesn't share the quota of some accounts. Open Antigravity or run
-`agy`, and AI Usage reads the quota from it instead.
+`agy`, and AI Stamina reads the quota from it instead.
 
 </details>
 
 <details>
 <summary><b>GitHub Copilot isn't detected.</b></summary>
 
-AI Usage looks for Copilot's editor sign-in and the GitHub CLI. Run
+AI Stamina looks for Copilot's editor sign-in and the GitHub CLI. Run
 `gh auth login` (the token may live in the system keyring) or sign in to
 Copilot in your editor, then press **Check Again** in Settings.
 
 </details>
 
 <details>
-<summary><b>Can I redeem a reset from AI Usage?</b></summary>
+<summary><b>Can I redeem a reset from AI Stamina?</b></summary>
 
 No. Resets are shown read-only. Redeem them in the provider's own app.
 
@@ -223,9 +226,9 @@ rate-limit cooldowns live only in the Plasma widget's memory, with two
 exceptions you turn on yourself: **Share with other apps** also saves the
 latest reading for other apps, as described above, and **Line chart** keeps
 seven days of percentages. The only authentication
-caches AI Usage creates are short-lived access tokens it renewed itself for
+caches AI Stamina creates are short-lived access tokens it renewed itself for
 Antigravity and the Cursor CLI, stored with mode `0600` under
-`$XDG_CACHE_HOME/ai-usage-kde` and keyed to a one-way fingerprint of the
+`$XDG_CACHE_HOME/ai-stamina-kde` and keyed to a one-way fingerprint of the
 refresh token. See [Privacy](docs/privacy.md) and
 [Provider contracts](docs/provider-contracts.md).
 
@@ -246,7 +249,8 @@ account usage are included.
 
 ## Credits
 
-Created by [Burak](https://github.com/burakgon). Co-author:
+Based on [AI Usage](https://github.com/burakgon/ai-usage-kde-widget), created
+by [Burak](https://github.com/burakgon). Maintained by
 [cwdalmeida](https://github.com/cwdalmeida), who added the panel charts, the
 line chart, and the Portuguese translation.
 

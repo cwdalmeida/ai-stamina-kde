@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from ai_usage_kde import cli
-from ai_usage_kde.core.catalog import PROVIDER_IDS, catalog_json
-from ai_usage_kde.core.http import HttpResponse
-from ai_usage_kde.core.snapshot import collect_snapshot
-from ai_usage_kde.core.update import check_for_update, is_newer
+from ai_stamina_kde import cli
+from ai_stamina_kde.core.catalog import PROVIDER_IDS, catalog_json
+from ai_stamina_kde.core.http import HttpResponse
+from ai_stamina_kde.core.snapshot import collect_snapshot
+from ai_stamina_kde.core.update import check_for_update, is_newer
 
 
 def test_catalog_has_reference_order_defaults_and_metrics():
@@ -72,7 +72,7 @@ def test_cli_catalog_does_not_collect_provider_usage(monkeypatch, capsys):
 
 
 def test_untracked_installed_provider_is_not_instantiated(monkeypatch):
-    import ai_usage_kde.core.snapshot as snapshot
+    import ai_stamina_kde.core.snapshot as snapshot
 
     monkeypatch.setattr(
         snapshot,

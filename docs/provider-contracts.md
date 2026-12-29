@@ -107,7 +107,7 @@ Cursor 3.27 and later seal the editor's login as `cursor-safe-storage:v1:`
 plus ciphertext whose key belongs to Cursor. A sealed value is never used or
 sent anywhere; the CLI's login is read instead, and with none the card asks
 for `agent login`. The CLI's login is only read: a token renewed from it is
-kept in AI Usage's private cache (see [Privacy](privacy.md)) for as long as
+kept in AI Stamina's private cache (see [Privacy](privacy.md)) for as long as
 that refresh token is the stored one. A renewed editor token is written back
 beside the readable editor login with compare-and-swap. `spendLimitUsage` is
 shown as extra usage only for a personal limit or personal spend, never for a

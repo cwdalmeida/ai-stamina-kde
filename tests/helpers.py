@@ -2,8 +2,8 @@ import base64
 import json
 from datetime import datetime, timezone
 
-from ai_usage_kde.core.environment import LoginShellEnvironment
-from ai_usage_kde.core.http import HttpResponse
+from ai_stamina_kde.core.environment import LoginShellEnvironment
+from ai_stamina_kde.core.http import HttpResponse
 
 
 NOW = datetime(2027, 1, 15, 12, 0, tzinfo=timezone.utc)

@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta, timezone
 
-from ai_usage_kde.core.model import (
+from ai_stamina_kde.core.model import (
     ProviderStatus,
     ProviderUsage,
     UsageResets,
     UsageWindow,
 )
-from ai_usage_kde.core.parsing import month_start, retry_datetime
-from ai_usage_kde.core.snapshot import provider_dict
+from ai_stamina_kde.core.parsing import month_start, retry_datetime
+from ai_stamina_kde.core.snapshot import provider_dict
 from helpers import NOW
 
 

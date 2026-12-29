@@ -5,10 +5,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ai_usage_kde import cli
-from ai_usage_kde.core import share
-from ai_usage_kde.core.catalog import METRICS
-from ai_usage_kde.core.model import (
+from ai_stamina_kde import cli
+from ai_stamina_kde.core import share
+from ai_stamina_kde.core.catalog import METRICS
+from ai_stamina_kde.core.model import (
     BillingUsage,
     FailureKind,
     ProviderStatus,
@@ -17,7 +17,7 @@ from ai_usage_kde.core.model import (
     UsageResets,
     UsageWindow,
 )
-from ai_usage_kde.core.snapshot import build_snapshot
+from ai_stamina_kde.core.snapshot import build_snapshot
 
 NOW = datetime(2027, 1, 15, 9, 0, tzinfo=timezone.utc)
 HOUR = timedelta(hours=1)
@@ -135,7 +135,7 @@ def test_a_refresh_writes_the_macos_format():
 
     assert set(contents) == ROOT_KEYS
     assert contents["schema"] == 1
-    assert contents["app"] == {"name": "AI Usage KDE", "version": cli.__version__}
+    assert contents["app"] == {"name": "AI Stamina for KDE", "version": cli.__version__}
     assert contents["generatedAt"] == contents["lastRefreshAt"] == "2027-01-15T09:00:00Z"
     assert contents["refreshIntervalSeconds"] == 300
     assert contents["displayMode"] == "left"
@@ -369,6 +369,19 @@ def test_the_file_is_private_and_replaced_whole(tmp_path):
     assert share.read(path) is None
     path.write_text(json.dumps({"schema": 2, "providers": []}))
     assert share.read(path) is None
+
+
+def test_another_apps_file_is_never_removed(tmp_path):
+    path = tmp_path / "ai-usage" / "usage.json"
+    share.save(_snapshot(_claude(), _codex()), SETTINGS, path)
+    ours = share.read(path)
+    share.write({**ours, "app": {"name": "AI Usage KDE", "version": "2.2.1"}}, path)
+    assert share.remove(path) is False
+    assert path.exists()
+
+    share.write(ours, path)
+    assert share.remove(path) is True
+    assert not path.exists()
 
 
 def test_the_path_is_under_the_home_folder(tmp_path, monkeypatch):

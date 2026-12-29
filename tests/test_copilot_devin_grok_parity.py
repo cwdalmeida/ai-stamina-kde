@@ -1,11 +1,11 @@
 import json
 from datetime import timedelta
 
-from ai_usage_kde.core.auth import SecretToolStore
-from ai_usage_kde.core.model import FailureKind, ProviderStatus
-from ai_usage_kde.providers.copilot import CopilotAuthStore, CopilotProvider
-from ai_usage_kde.providers.devin import DevinProvider
-from ai_usage_kde.providers.grok import GrokAuthStore, GrokProvider
+from ai_stamina_kde.core.auth import SecretToolStore
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus
+from ai_stamina_kde.providers.copilot import CopilotAuthStore, CopilotProvider
+from ai_stamina_kde.providers.devin import DevinProvider
+from ai_stamina_kde.providers.grok import GrokAuthStore, GrokProvider
 from helpers import NOW, Recorder, environment, response
 
 

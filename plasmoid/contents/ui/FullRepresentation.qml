@@ -24,7 +24,7 @@ PlasmaExtras.Representation {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.smallSpacing
                 level: 1
-                text: i18n("AI Usage")
+                text: i18n("AI Stamina")
                 elide: Text.ElideRight
             }
 
@@ -80,7 +80,7 @@ PlasmaExtras.Representation {
             PlasmaComponents.ToolButton {
                 icon.name: "configure"
                 display: QQC2.AbstractButton.IconOnly
-                text: i18n("Configure AI Usage…")
+                text: i18n("Configure AI Stamina…")
                 onClicked: Plasmoid.internalAction("configure").trigger()
                 QQC2.ToolTip.text: text
                 QQC2.ToolTip.visible: hovered
@@ -98,7 +98,7 @@ PlasmaExtras.Representation {
             visible: !!root.updateInfo && root.updateInfo.update_available
             type: Kirigami.MessageType.Positive
             text: root.updateInfo
-                ? i18n("AI Usage %1 is available.", root.updateInfo.latest_version)
+                ? i18n("AI Stamina %1 is available.", root.updateInfo.latest_version)
                 : ""
             actions: [
                 Kirigami.Action {

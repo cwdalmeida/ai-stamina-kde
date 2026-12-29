@@ -4,19 +4,19 @@ from datetime import timedelta
 
 import pytest
 
-from ai_usage_kde.core.model import FailureKind, ProviderStatus
-from ai_usage_kde.providers.commandcode import CommandCodeAuthStore, CommandCodeProvider
-from ai_usage_kde.providers.kiro import (
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus
+from ai_stamina_kde.providers.commandcode import CommandCodeAuthStore, CommandCodeProvider
+from ai_stamina_kde.providers.kiro import (
     API_KEY_MESSAGE,
     KiroAuthStore,
     KiroProvider,
 )
-from ai_usage_kde.providers.tokenharbor import (
+from ai_stamina_kde.providers.tokenharbor import (
     USAGE_URL as TOKEN_HARBOR_URL,
     TokenHarborAuthStore,
     TokenHarborProvider,
 )
-from ai_usage_kde.providers.zai import (
+from ai_stamina_kde.providers.zai import (
     CHINA_BASE,
     INTERNATIONAL_BASE,
     QUOTA_PATH,

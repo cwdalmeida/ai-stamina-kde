@@ -1,8 +1,8 @@
 # Privacy
 
-AI Usage reads existing local sign-in state only for providers the user tracks
+AI Stamina reads existing local sign-in state only for providers the user tracks
 and that are detected as installed. Credentials are sent only to the matching
-provider's first-party OAuth and usage endpoints. AI Usage never asks for a
+provider's first-party OAuth and usage endpoints. AI Stamina never asks for a
 key, a password, or an account.
 
 The helper does not print or log access tokens, refresh tokens, API keys,
@@ -17,17 +17,17 @@ Usage snapshots, stale readings, banked-reset details, and rate-limit
 cooldowns live only in the Plasma widget process, which shares them with its
 own settings page in memory. They disappear when Plasma
 restarts. Session forecasts are worked out from the current reading alone. AI
-Usage does not read local chat transcripts, and keeps usage history only for
+Stamina does not read local chat transcripts, and keeps usage history only for
 the line chart described below, when you turn it on.
 Resets are shown read-only and never redeemed.
 
 **Line chart** is off until you turn it on. Then the helper adds each good
-reading to `$XDG_STATE_HOME/ai-usage-kde/history.json` (`~/.local/state` by
+reading to `$XDG_STATE_HOME/ai-stamina-kde/history.json` (`~/.local/state` by
 default): the tool, the limit, the time, and the percentage used, and nothing
 else. The folder is created with mode `0700` and the file with `0600`. Readings
 older than seven days are dropped at the next one, and turning the line chart
 off deletes the file. Removing the widget while it's on leaves the file; delete
-it with `python3 -m ai_usage_kde --history-remove`.
+it with `python3 -m ai_stamina_kde --history-remove`.
 
 **Share with other apps** also saves a reading outside the widget's memory,
 and it's off until you turn it on. Then the helper also saves the latest
@@ -44,13 +44,13 @@ last started is never carried over. Turning sharing off deletes the file. When
 Plasma quits, the file stays until the next session, and readers tell from
 its `generatedAt` that it stopped updating.
 
-Two providers need a derived access-token cache, because AI Usage must not
+Two providers need a derived access-token cache, because AI Stamina must not
 write the token back to the tool's own store:
 
 - Antigravity, whose Secret Service entry can contain only a refresh token:
-  `$XDG_CACHE_HOME/ai-usage-kde/antigravity-auth.json`
+  `$XDG_CACHE_HOME/ai-stamina-kde/antigravity-auth.json`
 - The Cursor CLI, whose login is only read:
-  `$XDG_CACHE_HOME/ai-usage-kde/cursor-cli-auth.json`
+  `$XDG_CACHE_HOME/ai-stamina-kde/cursor-cli-auth.json`
 
 Each is written with mode `0600` (falling back to `~/.cache`) and contains a
 short-lived access token, its expiry, and a SHA-256 fingerprint of the refresh
@@ -62,7 +62,7 @@ reports a short tag that changes whenever Claude Code's credentials file is
 rewritten. It is derived from the file's metadata (inode, modification time,
 and size), never from its contents.
 
-When Google does not share an account's Antigravity quota, AI Usage asks a
+When Google does not share an account's Antigravity quota, AI Stamina asks a
 running Antigravity app or `agy` CLI instead. It inspects only the current
 user's own processes through `/proc` to find that tool's loopback port and
 CSRF token, and sends the request to `127.0.0.1` only. Nothing read from other

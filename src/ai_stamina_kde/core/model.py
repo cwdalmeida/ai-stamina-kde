@@ -130,7 +130,7 @@ class BillingUsage:
 class UsageResets:
     """Banked usage-limit resets the provider granted the account.
 
-    Read-only: AI Usage never redeems them. ``expirations`` holds the known
+    Read-only: AI Stamina never redeems them. ``expirations`` holds the known
     expiration of each available reset, soonest first, and fewer entries
     than ``available_count`` when the provider omits some details.
     """

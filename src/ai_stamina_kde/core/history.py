@@ -1,7 +1,7 @@
 """The readings behind the widget's line chart.
 
 With "Line chart" on, the helper adds each good reading's percentages to
-``$XDG_STATE_HOME/ai-usage-kde/history.json`` (``~/.local/state`` by default)
+``$XDG_STATE_HOME/ai-stamina-kde/history.json`` (``~/.local/state`` by default)
 and hands the whole history back to the widget. The file holds times and
 percentages only, for at most seven days, and turning the option off deletes it.
 """
@@ -29,7 +29,7 @@ History = dict[str, dict[str, list[list[float]]]]
 def history_path() -> Path:
     base = os.environ.get("XDG_STATE_HOME") or ""
     root = Path(base) if os.path.isabs(base) else Path.home() / ".local" / "state"
-    return root / "ai-usage-kde" / "history.json"
+    return root / "ai-stamina-kde" / "history.json"
 
 
 def record(

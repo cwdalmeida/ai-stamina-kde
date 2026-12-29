@@ -295,7 +295,7 @@ PlasmoidItem {
             root.providerStates,
             Date.now()
         )
-        let command = "python3 -m ai_usage_kde --json --providers=" + providerIds.join(",")
+        let command = "python3 -m ai_stamina_kde --json --providers=" + providerIds.join(",")
         if (details.length > 0)
             command += " --reset-details=" + details.join(",")
         if (tagged.length > 0)
@@ -445,15 +445,15 @@ PlasmoidItem {
             return
         }
         shareSource.connectSource(root.usageSharing
-            ? "python3 -m ai_usage_kde --share-only" + root.shareArguments()
-            : "python3 -m ai_usage_kde --share-remove")
+            ? "python3 -m ai_stamina_kde --share-only" + root.shareArguments()
+            : "python3 -m ai_stamina_kde --share-remove")
     }
 
     function removeHistory() {
         root.history = {}
         root.historyRemovalQueued = root.refreshing
         if (!root.refreshing)
-            shareSource.connectSource("python3 -m ai_usage_kde --history-remove")
+            shareSource.connectSource("python3 -m ai_stamina_kde --history-remove")
     }
 
     function setUsageMode(mode) {
@@ -463,13 +463,13 @@ PlasmoidItem {
     function checkForUpdates() {
         root.updateChecking = true
         root.updateError = ""
-        updateSource.connectSource("python3 -m ai_usage_kde --check-update")
+        updateSource.connectSource("python3 -m ai_stamina_kde --check-update")
     }
 
     function openUpdate() {
         const url = root.updateInfo && root.updateInfo.release_url
             ? root.updateInfo.release_url
-            : "https://github.com/burakgon/ai-usage-kde-widget/releases"
+            : "https://github.com/cwdalmeida/ai-usage-kde-widget/releases"
         Qt.openUrlExternally(url)
     }
 
@@ -595,7 +595,7 @@ PlasmoidItem {
     }
 
     Component.onCompleted: {
-        Plasmoid.setInternalAction("aiUsageStatus", statusChannel)
+        Plasmoid.setInternalAction("aiStaminaStatus", statusChannel)
         root.migrateConfiguration()
         if (Plasmoid.configuration.refreshInterval !== root.refreshInterval)
             Plasmoid.configuration.refreshInterval = root.refreshInterval
@@ -636,7 +636,7 @@ PlasmoidItem {
     // Without the panel's own margins, a chart can use its whole height.
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.busy: !root.hasData && root.lastError === ""
-    toolTipMainText: i18n("AI Usage")
+    toolTipMainText: i18n("AI Stamina for KDE")
     toolTipSubText: {
         if (root.lastError !== "" && !root.hasData)
             return i18n("Error: %1", root.lastError)

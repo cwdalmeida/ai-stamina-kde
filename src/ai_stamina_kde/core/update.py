@@ -6,7 +6,7 @@ from typing import Callable
 from .http import HttpResponse, http_get
 
 
-REPOSITORY = "burakgon/ai-usage-kde-widget"
+REPOSITORY = "cwdalmeida/ai-usage-kde-widget"
 LATEST_RELEASE_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 RELEASES_URL = f"https://github.com/{REPOSITORY}/releases"
 
@@ -50,7 +50,7 @@ def check_for_update(
             LATEST_RELEASE_URL,
             {
                 "Accept": "application/vnd.github+json",
-                "User-Agent": f"ai-usage-kde/{current_version}",
+                "User-Agent": f"ai-stamina-kde/{current_version}",
                 "X-GitHub-Api-Version": "2022-11-28",
             },
         )

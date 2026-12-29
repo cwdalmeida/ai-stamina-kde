@@ -5,10 +5,10 @@ from datetime import timedelta
 import pytest
 
 from conftest import fixture
-from ai_usage_kde.core.auth import ClaudeAuthStore, ClaudeCredentials
-from ai_usage_kde.core.model import FailureKind, ProviderStatus
-from ai_usage_kde.core.snapshot import provider_dict
-from ai_usage_kde.providers.claude import (
+from ai_stamina_kde.core.auth import ClaudeAuthStore, ClaudeCredentials
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus
+from ai_stamina_kde.core.snapshot import provider_dict
+from ai_stamina_kde.providers.claude import (
     USAGE_URL,
     USAGE_WITH_RESET_GRANTS_URL,
     ClaudeProvider,

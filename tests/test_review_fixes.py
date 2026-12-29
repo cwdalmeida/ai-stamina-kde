@@ -7,19 +7,19 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from conftest import fixture
-from ai_usage_kde import cli
-from ai_usage_kde.core.auth import (
+from ai_stamina_kde import cli
+from ai_stamina_kde.core.auth import (
     ClaudeAuthStore,
     CodexAuthStore,
     SaveResult,
     SecretToolStore,
 )
-from ai_usage_kde.core.model import FailureKind, ProviderStatus
-from ai_usage_kde.core.snapshot import collect_snapshot, login_tags
-from ai_usage_kde.providers.antigravity import loopback_post
-from ai_usage_kde.providers.claude import ClaudeProvider
-from ai_usage_kde.providers.codex import CodexProvider
-from ai_usage_kde.providers.cursor import CursorProvider
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus
+from ai_stamina_kde.core.snapshot import collect_snapshot, login_tags
+from ai_stamina_kde.providers.antigravity import loopback_post
+from ai_stamina_kde.providers.claude import ClaudeProvider
+from ai_stamina_kde.providers.codex import CodexProvider
+from ai_stamina_kde.providers.cursor import CursorProvider
 from helpers import NOW, Recorder, environment, response
 
 

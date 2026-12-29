@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ai_usage_kde import cli
-from ai_usage_kde.core import history
+from ai_stamina_kde import cli
+from ai_stamina_kde.core import history
 
 NOW = datetime(2027, 1, 15, 9, 0, tzinfo=timezone.utc)
 MINUTE = timedelta(minutes=1)
@@ -29,7 +29,7 @@ def _record(path, used, at, **changes):
 
 @pytest.fixture
 def path(tmp_path):
-    return tmp_path / "ai-usage-kde" / "history.json"
+    return tmp_path / "ai-stamina-kde" / "history.json"
 
 
 def test_readings_accumulate_in_a_private_file(path):
@@ -80,10 +80,10 @@ def test_remove(path):
 
 def test_path_follows_an_absolute_state_home(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
-    assert history.history_path() == tmp_path / "ai-usage-kde" / "history.json"
+    assert history.history_path() == tmp_path / "ai-stamina-kde" / "history.json"
     monkeypatch.setenv("XDG_STATE_HOME", "relative")
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert history.history_path() == tmp_path / ".local/state/ai-usage-kde/history.json"
+    assert history.history_path() == tmp_path / ".local/state/ai-stamina-kde/history.json"
 
 
 def test_cli_includes_history_only_when_asked(monkeypatch, capsys, tmp_path):

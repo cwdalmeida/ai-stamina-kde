@@ -1,6 +1,6 @@
 """Z.ai GLM Coding Plan session, weekly, and web search limits.
 
-AI Usage never asks for a Z.ai key. It reuses the first GLM Coding Plan key
+AI Stamina never asks for a Z.ai key. It reuses the first GLM Coding Plan key
 another local tool already holds, and sends it only to its own platform.
 """
 

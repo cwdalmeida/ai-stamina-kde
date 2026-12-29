@@ -4,15 +4,15 @@ from datetime import timedelta
 
 import pytest
 
-from ai_usage_kde.core.auth import SecretToolStore
-from ai_usage_kde.core.model import FailureKind, ProviderStatus
-from ai_usage_kde.core.process import (
+from ai_stamina_kde.core.auth import SecretToolStore
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus
+from ai_stamina_kde.core.process import (
     LocalProcess,
     ProcInspector,
     ProcessCommandLine,
     parse_listening_ports,
 )
-from ai_usage_kde.providers.antigravity import (
+from ai_stamina_kde.providers.antigravity import (
     CODE_ASSIST_PAYLOAD,
     DAILY_BASE,
     DENIED_MESSAGE,
@@ -259,7 +259,7 @@ def test_refused_token_is_renewed_once(tmp_path):
     assert usage.status == ProviderStatus.OK
     assert len(refreshes) == 1
     assert cloud.calls[-1][2]["Authorization"] == "Bearer renewed"
-    cache = tmp_path / "ai-usage-kde/antigravity-auth.json"
+    cache = tmp_path / "ai-stamina-kde/antigravity-auth.json"
     assert os.stat(cache).st_mode & 0o777 == 0o600
     assert "refresh" not in json.loads(cache.read_text()).get("access_token")
 

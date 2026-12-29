@@ -3,15 +3,15 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from conftest import fixture
-from ai_usage_kde.core.auth import (
+from ai_stamina_kde.core.auth import (
     CLAUDE_REFRESH_SCOPES,
     CLAUDE_REFRESH_URL,
     ClaudeAuthStore,
 )
-from ai_usage_kde.core.environment import LoginShellEnvironment
-from ai_usage_kde.core.http import HttpResponse
-from ai_usage_kde.core.model import ProviderStatus
-from ai_usage_kde.providers.claude import ClaudeProvider, USAGE_URL
+from ai_stamina_kde.core.environment import LoginShellEnvironment
+from ai_stamina_kde.core.http import HttpResponse
+from ai_stamina_kde.core.model import ProviderStatus
+from ai_stamina_kde.providers.claude import ClaudeProvider, USAGE_URL
 
 
 NOW = datetime(2027, 1, 15, tzinfo=timezone.utc)

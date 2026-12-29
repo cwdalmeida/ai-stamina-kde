@@ -27,7 +27,7 @@ from .. import __version__
 from .catalog import METRICS, PROVIDER_IDS
 
 SCHEMA = 1
-APP_NAME = "AI Usage KDE"
+APP_NAME = "AI Stamina for KDE"
 
 # Names in the file are a public contract, written out here so renaming a
 # metric in the widget can't change what other apps read. They're the names
@@ -211,8 +211,12 @@ def write(contents: dict, path: Optional[Path] = None) -> None:
 
 
 def remove(path: Optional[Path] = None) -> bool:
-    """Deletes the file. False when there was none."""
+    """Deletes the file. False when there was none, or when another app, such
+    as the original AI Usage widget, saved it: the path is shared."""
     path = path or share_path()
+    app = (read(path) or {}).get("app")
+    if isinstance(app, dict) and app.get("name") not in (None, APP_NAME):
+        return False
     try:
         path.unlink()
     except FileNotFoundError:
