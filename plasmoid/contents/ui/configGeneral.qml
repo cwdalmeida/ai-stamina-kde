@@ -52,7 +52,7 @@ KCM.ScrollViewKCM {
     property bool cfg_initialSetupComplete: false
     property bool cfg_initialSetupCompleteDefault: false
 
-    readonly property string version: "2.2.1"
+    readonly property string version: "0.1.0"
     // Follows the choice before it is applied, as a preview.
     readonly property string language: Translations.resolved(page.cfg_language, Qt.locale().uiLanguages)
     readonly property var catalogModel: Catalog.providers

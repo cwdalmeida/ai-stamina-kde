@@ -46,7 +46,7 @@ PlasmoidItem {
     // Countdowns and forecasts are re-evaluated against this clock.
     property double now: Date.now()
 
-    readonly property string version: "2.2.1"
+    readonly property string version: "0.1.0"
     readonly property string language: Translations.resolved(
         Plasmoid.configuration.language, Qt.locale().uiLanguages
     )

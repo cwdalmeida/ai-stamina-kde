@@ -46,4 +46,4 @@ if [ "$restart_plasma" = true ]; then
     fi
 fi
 
-echo "AI Stamina for KDE 2.2.1 installed."
+echo "AI Stamina for KDE 0.1.0 installed."
