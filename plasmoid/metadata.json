@@ -25,7 +25,7 @@
         "Id": "io.github.cwdalmeida.aistamina",
         "License": "MIT",
         "Name": "AI Stamina for KDE",
-        "Version": "0.1.0",
+        "Version": "0.2.0",
         "Website": "https://github.com/cwdalmeida/ai-stamina-kde"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
