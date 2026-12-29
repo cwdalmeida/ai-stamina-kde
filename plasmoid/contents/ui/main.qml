@@ -469,7 +469,7 @@ PlasmoidItem {
     function openUpdate() {
         const url = root.updateInfo && root.updateInfo.release_url
             ? root.updateInfo.release_url
-            : "https://github.com/cwdalmeida/ai-usage-kde-widget/releases"
+            : "https://github.com/cwdalmeida/ai-stamina-kde/releases"
         Qt.openUrlExternally(url)
     }
 

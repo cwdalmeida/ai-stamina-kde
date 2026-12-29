@@ -756,7 +756,7 @@ KCM.ScrollViewKCM {
                     QQC2.Button {
                         text: i18n("Source Code")
                         icon.name: "internet-services"
-                        onClicked: Qt.openUrlExternally("https://github.com/cwdalmeida/ai-usage-kde-widget")
+                        onClicked: Qt.openUrlExternally("https://github.com/cwdalmeida/ai-stamina-kde")
                     }
                     Item {
                         Layout.fillWidth: true

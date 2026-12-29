@@ -6,7 +6,7 @@ from typing import Callable
 from .http import HttpResponse, http_get
 
 
-REPOSITORY = "cwdalmeida/ai-usage-kde-widget"
+REPOSITORY = "cwdalmeida/ai-stamina-kde"
 LATEST_RELEASE_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 RELEASES_URL = f"https://github.com/{REPOSITORY}/releases"
 
