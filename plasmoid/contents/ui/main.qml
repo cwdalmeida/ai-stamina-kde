@@ -61,8 +61,14 @@ PlasmoidItem {
         Plasmoid.configuration.panelMinutes, Logic.DEFAULT_PANEL_MINUTES
     )
     readonly property string iconPosition: Logic.iconPosition(Plasmoid.configuration.iconPosition)
+    readonly property string namePosition: Logic.namePosition(
+        Plasmoid.configuration.namePosition, Plasmoid.configuration.iconPosition
+    )
+    readonly property bool showIcons: Plasmoid.configuration.showIcons !== false
     readonly property bool showNames: Plasmoid.configuration.showNames === true
     readonly property bool showSessionReset: Plasmoid.configuration.showSessionReset === true
+    readonly property string peakColor: Logic.customColor(Plasmoid.configuration.peakColor)
+    readonly property string levelColor: Logic.customColor(Plasmoid.configuration.levelColor)
     readonly property int chartWidth: Logic.chartWidth(Plasmoid.configuration.chartWidth)
     readonly property int chartHeight: Logic.chartHeight(Plasmoid.configuration.chartHeight)
     readonly property string panelStyle: Logic.panelStyle(

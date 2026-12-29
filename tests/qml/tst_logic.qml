@@ -298,6 +298,31 @@ TestCase {
         compare(Logic.iconPosition(undefined), "left")
     }
 
+    function test_namesStayWithTheIconUnlessPlaced() {
+        compare(Logic.namePosition("icon", "bottom"), "bottom")
+        compare(Logic.namePosition(undefined, "right"), "right")
+        compare(Logic.namePosition("icon", undefined), "left")
+        compare(Logic.namePosition("top", "bottom"), "top")
+    }
+
+    function test_verticalPanelsStackBesideTheChart() {
+        compare(["left", "right", "top", "bottom"].map(side => Logic.chartSide(side, true)),
+                ["top", "bottom", "top", "bottom"])
+        compare(Logic.chartSide("right", false), "right")
+    }
+
+    function test_panelChartColorsCanBeChosen() {
+        const blue = Qt.color("#3daee9"), red = Qt.color("#da4453")
+        compare(Logic.customColor("#12aBef"), "#12aBef")
+        for (const invalid of ["", undefined, "red", "#fff", "#80ffffff"])
+            compare(Logic.customColor(invalid), "")
+        compare(Logic.peakColor("#00ff00", "normal", blue, true), "#00ff00")
+        compare(Logic.peakColor("#00ff00", "critical", red, true), red)
+        compare(Logic.peakColor("", "normal", blue, true), Logic.seriesColor(1, true))
+        compare(Logic.levelColor("#00ff00", true), "#00ff00")
+        compare(Logic.levelColor("", false), Logic.seriesColor(0, false))
+    }
+
     function test_blueIsRecognized() {
         verify(Logic.isBlue(Qt.color("#3daee9")))
         verify(Logic.isBlue(Qt.color("#257de0")))

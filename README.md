@@ -54,22 +54,24 @@ visible and says what to do.
 - **Banked resets.** Claude Code and Codex usage-limit resets are counted, with
   each one's expiration in the tooltip. The next one turns orange in its final
   24 hours. They are shown read-only and never redeemed.
-- **Your order, your panel.** Drag tools into the order you like in Settings;
+- **Your order, your panel.** Drag tools into the order you like under **Tools** in Settings;
   the popup and the panel follow it. Show any tool and any of its limits in the
   panel. A single limit shows just its number, several get tiny labels, and
   `↻2` counts banked resets. When a selected limit is missing, such as Claude's
   session on accounts without one, the tool's default limit stands in.
-- **Charts in the panel.** Choose **Panel style** in Settings to draw a small
+- **Charts in the panel.** Choose **Panel style** under **Panel** in Settings to draw a small
   bar or ring with each percentage. They follow left or used and turn orange
   and red as in the popup. Money, credits, and reset counts stay numbers.
   **Numbers, bars, and chart** adds a chart of each tool's first percentage,
   like Plasma's system monitors: its peaks show when the limit was being used
   over the last five hours, or any time span you set. A blue layer over them
-  shows how much was left or used, from 0 to 100%. In a horizontal
+  shows how much was left or used, from 0 to 100%. Choose both
+  colors under **Line Chart**. In a horizontal
   panel, set its width in pixels and its height as a share of the panel's.
   **Chart** shows it alone with the tool's icon, which can go on any side of
-  it. Tool names can be shown beside the icons too, and read upwards beside a
-  chart to save width. The time until each tool's session resets can go below
+  it. Tool icons can be hidden and names shown, which read upwards beside a
+  chart to save width. A name can go on another side of the chart than its
+  icon. The time until each tool's session resets can go below
   its name.
 - **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
   over time in the popup. Set the time span in minutes, from 2 to 10,080
@@ -79,8 +81,8 @@ visible and says what to do.
   reading visible and marks it. Rate-limit waits honor `Retry-After` for at
   most an hour, and repeated Claude limits back off from five minutes up to an
   hour.
-- **Português e inglês.** The widget is in Brazilian Portuguese by default.
-  Choose English, or the desktop's language, under **Idioma** in Settings.
+- **Five languages.** The widget is in Brazilian Portuguese by default. Choose
+  English, Spanish, French, German, or the desktop's language, under **Geral → Idioma** in Settings.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
@@ -92,7 +94,7 @@ Updates that add a tool start tracking it once; tools you turned off stay off.
 
 ## Share with other apps
 
-Turn on **Share with other apps** in Settings and the widget saves what it
+Turn on **Share with other apps** under **General** in Settings and the widget saves what it
 shows to `~/.local/state/ai-usage/usage.json` after every refresh, readable by
 your user only and without any sign-in token. Shell prompts, status bars and
 terminals can show your limits from it without touching your logins. It's off
@@ -208,7 +210,7 @@ Google doesn't share the quota of some accounts. Open Antigravity or run
 
 AI Stamina looks for Copilot's editor sign-in and the GitHub CLI. Run
 `gh auth login` (the token may live in the system keyring) or sign in to
-Copilot in your editor, then press **Check Again** in Settings.
+Copilot in your editor, then press **Check Again** under **Tools** in Settings.
 
 </details>
 
@@ -253,7 +255,7 @@ account usage are included.
 Based on [AI Usage](https://github.com/burakgon/ai-usage-kde-widget), created
 by [Burak](https://github.com/burakgon). Maintained by
 [cwdalmeida](https://github.com/cwdalmeida), who added the panel charts, the
-line chart, and the Portuguese translation.
+line chart, and the translations.
 
 Provider behavior follows the AI Usage menu bar app, which adapts provider
 contracts from [OpenUsage](https://github.com/robinebers/openusage). Provider

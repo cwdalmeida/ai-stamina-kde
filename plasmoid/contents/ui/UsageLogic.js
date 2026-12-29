@@ -349,6 +349,19 @@ function iconPosition(value) {
     return ICON_POSITIONS.indexOf(value) >= 0 ? value : "left"
 }
 
+// A tool's name stays with its icon unless it has a side of its own.
+function namePosition(value, icon) {
+    return ICON_POSITIONS.indexOf(value) >= 0 ? value : iconPosition(icon)
+}
+
+// A vertical panel has no room beside a chart, so left and right become above
+// and below.
+function chartSide(position, vertical) {
+    if (!vertical)
+        return position
+    return position === "right" || position === "bottom" ? "bottom" : "top"
+}
+
 // The panel chart's share of the panel's height, in percent.
 const MIN_CHART_HEIGHT = 20
 const DEFAULT_CHART_HEIGHT = 90
@@ -384,6 +397,25 @@ function seriesColor(index, dark) {
 // Whether a color would be taken for the series' blue.
 function isBlue(color) {
     return color.hslSaturation > 0.2 && color.hslHue > 0.5 && color.hslHue < 0.7
+}
+
+// A chosen "#rrggbb" color, or "" for the automatic one.
+function customColor(value) {
+    return /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : ""
+}
+
+// The panel chart's peaks. Near a limit they warn in the bar's color, whatever
+// was chosen. The automatic one is the bar's color too, or orange when that is
+// as blue as the layer above.
+function peakColor(custom, severity, barColor, dark) {
+    if (severity === "normal" && customColor(custom) !== "")
+        return custom
+    return isBlue(barColor) ? seriesColor(1, dark) : barColor
+}
+
+// The panel chart's layer of how much is left or used.
+function levelColor(custom, dark) {
+    return customColor(custom) || seriesColor(0, dark)
 }
 
 function interpolated(before, after, ms) {

@@ -79,48 +79,46 @@ MouseArea {
                     : null
                 // Tools without a percentage to chart keep their numbers.
                 readonly property bool chartOnly: root.panelStyle === "chart" && group.chartReading !== null
-                // A vertical panel has no room beside a chart, so left and right
-                // become above and below.
-                readonly property bool stacked: compactRoot.vertical
-                    || root.iconPosition === "top" || root.iconPosition === "bottom"
-                readonly property bool chartFirst: group.chartReading !== null
-                    && (root.iconPosition === "right" || root.iconPosition === "bottom")
+                readonly property string iconSide: Logic.chartSide(root.iconPosition, compactRoot.vertical)
+                readonly property string nameSide: Logic.chartSide(root.namePosition, compactRoot.vertical)
+                readonly property bool stacked: group.iconSide === "top" || group.iconSide === "bottom"
+                readonly property bool nameStacked: group.nameSide === "top" || group.nameSide === "bottom"
+                readonly property string resetText: root.showSessionReset
+                    ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
+                readonly property bool hasName: root.showNames || group.resetText !== ""
+                // On another side of the chart than the icon.
+                readonly property bool nameApart: group.hasName && group.chartReading !== null
+                    && group.nameSide !== group.iconSide
+                readonly property bool nameUpright: group.chartReading !== null && !group.nameStacked
+                    && compactRoot.height >= Kirigami.Units.gridUnit * 3
                 // Above or below a chart, a smaller icon leaves it more height.
                 readonly property int iconSize: group.stacked && !compactRoot.vertical && group.chartReading !== null
                     ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
-                columns: 2
+
+                // The chart is in the middle of a cross, with a cell on each side.
+                function sideRow(side) {
+                    return side === "top" ? 0 : side === "bottom" ? 2 : 1
+                }
+
+                function sideColumn(side) {
+                    return side === "left" ? 0 : side === "right" ? 2 : 1
+                }
+
+                columns: 3
                 columnSpacing: group.chartOnly ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
                 rowSpacing: Kirigami.Units.smallSpacing / 2
 
-                RowLayout {
-                    id: heading
-                    Layout.row: group.stacked && group.chartFirst ? 1 : 0
-                    Layout.column: !group.stacked && group.chartFirst ? 1 : 0
-                    Layout.alignment: Qt.AlignCenter
-                    Layout.fillWidth: false
-                    Layout.maximumWidth: compactRoot.vertical
-                        ? compactRoot.width - Kirigami.Units.smallSpacing * 2 : Number.POSITIVE_INFINITY
-                    spacing: Kirigami.Units.smallSpacing / 2
+                // The name, and below it the time until the session resets.
+                // Beside a chart they read upwards, which saves most of
+                // their width. A long name shrinks to the panel's height.
+                Component {
+                    id: nameComponent
 
-                    Kirigami.Icon {
-                        source: root.providerIconSource(group.modelData.provider_id)
-                        Layout.preferredWidth: group.iconSize
-                        Layout.preferredHeight: group.iconSize
-                        Layout.rightMargin: Kirigami.Units.smallSpacing / 2
-                        isMask: true
-                        color: Kirigami.Theme.textColor
-                    }
-
-                    // The name, and below it the time until the session resets.
-                    // Beside a chart they read upwards, which saves most of
-                    // their width. A long name shrinks to the panel's height.
                     Item {
                         id: name
-                        readonly property bool upright: group.chartReading !== null && !group.stacked
-                            && compactRoot.height >= Kirigami.Units.gridUnit * 3
+                        readonly property bool upright: group.nameUpright
                         readonly property real room: compactRoot.height - Kirigami.Units.smallSpacing
-                        readonly property string resetText: root.showSessionReset
-                            ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
+                        readonly property string resetText: group.resetText
                         readonly property bool showsReset: name.resetText !== ""
                         // Measured apart from the labels, whose own size depends on
                         // the room they get. Layouts round sizes, hence the slack.
@@ -132,7 +130,7 @@ MouseArea {
                         // below a chart they would take too much of it.
                         readonly property bool oneLine: !compactRoot.vertical && !name.upright
                             && root.showNames && name.showsReset
-                            && (group.stacked && group.chartReading !== null
+                            && (group.nameStacked && group.chartReading !== null
                                 ? compactRoot.height < Kirigami.Units.gridUnit * 4
                                 : compactRoot.height < name.nameHeight + name.resetHeight)
                         readonly property real textLength: name.oneLine
@@ -141,11 +139,8 @@ MouseArea {
                         readonly property real textHeight: name.oneLine
                             ? Math.max(name.nameHeight, name.resetHeight)
                             : name.nameHeight + name.resetHeight
-                        visible: root.showNames || name.showsReset
                         implicitWidth: name.upright ? name.textHeight : name.textLength
                         implicitHeight: name.upright ? Math.min(name.textLength, name.room) : name.textHeight
-                        Layout.fillWidth: !name.upright
-                        Layout.rightMargin: group.chartOnly ? 0 : Kirigami.Units.smallSpacing
 
                         TextMetrics {
                             id: nameMetrics
@@ -198,6 +193,39 @@ MouseArea {
                                 opacity: name.upright || width >= Math.floor(resetMetrics.advanceWidth) ? 0.75 : 0
                             }
                         }
+                    }
+                }
+
+                RowLayout {
+                    id: heading
+                    // Without icon and texts, a chart alone keeps no gap beside it.
+                    readonly property bool hasContent: root.showIcons
+                        || (group.hasName && !group.nameApart) || !group.chartOnly || group.modelData.stale
+                    visible: heading.hasContent
+                    Layout.row: group.sideRow(group.iconSide)
+                    Layout.column: group.sideColumn(group.iconSide)
+                    Layout.alignment: Qt.AlignCenter
+                    Layout.fillWidth: false
+                    Layout.maximumWidth: compactRoot.vertical
+                        ? compactRoot.width - Kirigami.Units.smallSpacing * 2 : Number.POSITIVE_INFINITY
+                    spacing: Kirigami.Units.smallSpacing / 2
+
+                    Kirigami.Icon {
+                        visible: root.showIcons
+                        source: root.providerIconSource(group.modelData.provider_id)
+                        Layout.preferredWidth: group.iconSize
+                        Layout.preferredHeight: group.iconSize
+                        Layout.rightMargin: Kirigami.Units.smallSpacing / 2
+                        isMask: true
+                        color: Kirigami.Theme.textColor
+                    }
+
+                    Loader {
+                        active: group.hasName && !group.nameApart
+                        visible: active
+                        Layout.fillWidth: !group.nameUpright
+                        Layout.rightMargin: group.chartOnly ? 0 : Kirigami.Units.smallSpacing
+                        sourceComponent: nameComponent
                     }
 
                     PlasmaComponents.Label {
@@ -287,28 +315,41 @@ MouseArea {
                 }
 
                 Loader {
+                    id: apartName
+                    active: group.nameApart
+                    visible: active
+                    Layout.row: group.sideRow(group.nameSide)
+                    Layout.column: group.sideColumn(group.nameSide)
+                    Layout.alignment: Qt.AlignCenter
+                    Layout.maximumWidth: compactRoot.vertical
+                        ? compactRoot.width - Kirigami.Units.smallSpacing * 2 : Number.POSITIVE_INFINITY
+                    sourceComponent: nameComponent
+                }
+
+                Loader {
                     active: group.chartReading !== null
                     visible: active
-                    Layout.row: group.stacked && !group.chartFirst ? 1 : 0
-                    Layout.column: !group.stacked && !group.chartFirst ? 1 : 0
+                    Layout.row: 1
+                    Layout.column: 1
                     Layout.alignment: Qt.AlignCenter
                     Layout.preferredWidth: compactRoot.chartWidth
-                    // With a heading above or below, both share the chosen height.
-                    Layout.preferredHeight: group.stacked && !compactRoot.vertical
-                        ? Math.max(1, compactRoot.chartHeight - heading.implicitHeight - group.rowSpacing)
-                        : compactRoot.chartHeight
+                    // What is above or below shares the chosen height.
+                    Layout.preferredHeight: compactRoot.vertical ? compactRoot.chartHeight
+                        : Math.max(1, compactRoot.chartHeight
+                            - (group.stacked && heading.hasContent ? heading.implicitHeight + group.rowSpacing : 0)
+                            - (group.nameApart && group.nameStacked ? apartName.implicitHeight + group.rowSpacing : 0))
                     sourceComponent: Item {
                         id: layers
                         readonly property var readings:
                             (root.history[group.modelData.provider_id] || {})[group.chartReading.metric] || []
-                        readonly property color barColor: root.barColor(group.chartReading.rawUsed)
 
-                        // When it was used: peaks in the bar's color, or in
-                        // orange when that is as blue as the layer above.
+                        // When it was used, as peaks.
                         UsageArea {
                             anchors.fill: parent
-                            lineColor: Logic.isBlue(layers.barColor)
-                                ? Logic.seriesColor(1, compactRoot.darkSurface) : layers.barColor
+                            lineColor: Logic.peakColor(
+                                root.peakColor, Logic.severity(group.chartReading.rawUsed),
+                                root.barColor(group.chartReading.rawUsed), compactRoot.darkSurface
+                            )
                             points: Logic.consumptionPoints(
                                 layers.readings, root.now, root.panelMinutes, Math.max(Math.round(width / 2), 2)
                             )
@@ -318,7 +359,7 @@ MouseArea {
                             anchors.fill: parent
                             showsBaseline: false
                             fillOpacity: 0.2
-                            lineColor: Logic.seriesColor(0, compactRoot.darkSurface)
+                            lineColor: Logic.levelColor(root.levelColor, compactRoot.darkSurface)
                             points: Logic.chartPoints(
                                 layers.readings, root.now - root.panelMinutes * 60 * 1000, root.now, root.usageMode
                             )

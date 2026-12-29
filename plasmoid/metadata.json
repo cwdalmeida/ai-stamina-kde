@@ -4,20 +4,29 @@
         "Authors": [
             {
                 "Email": "burakgon@icloud.com",
-                "Name": "Burak"
+                "Name": "Burak",
+                "Website": "https://github.com/burakgon"
             },
             {
-                "Name": "cwdalmeida"
+                "Email": "carlos.wilson@computacao.ufcg.edu.br",
+                "Name": "cwdalmeida",
+                "Website": "https://github.com/cwdalmeida"
             }
         ],
+        "BugReportUrl": "https://github.com/cwdalmeida/ai-stamina-kde/issues",
         "Category": "System Information",
+        "Copyright": "© 2026 Burak",
         "Description": "AI coding subscription usage in your Plasma panel",
+        "Description[de]": "Die Nutzung Ihrer KI-Abonnements in der Plasma-Kontrollleiste",
+        "Description[es]": "El uso de tus suscripciones de IA en el panel de Plasma",
+        "Description[fr]": "L'utilisation de vos abonnements d'IA dans le panneau Plasma",
         "Description[pt_BR]": "O uso das suas assinaturas de IA no painel do Plasma",
         "Icon": "speedometer",
         "Id": "io.github.cwdalmeida.aistamina",
         "License": "MIT",
         "Name": "AI Stamina for KDE",
-        "Version": "0.1.0"
+        "Version": "0.1.0",
+        "Website": "https://github.com/cwdalmeida/ai-stamina-kde"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-MainScript": "ui/main.qml"

@@ -1,4 +1,4 @@
-"""Every text people can see has a Portuguese translation."""
+"""Every text people can see is translated into every language."""
 
 import ast
 import json
@@ -9,20 +9,18 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENTS = ROOT / "plasmoid" / "contents"
-SOURCE = (CONTENTS / "ui" / "Translations.js").read_text(encoding="utf-8")
+LANGUAGES = ["PtBr", "Es", "Fr", "De"]
 STRING = r'"((?:[^"\\]|\\.)*)"'
 CALL = re.compile(rf"\b(i18n|i18nc|i18ncp)\(\s*{STRING}(?:\s*,\s*{STRING})?(?:\s*,\s*{STRING})?")
 
 
-def _table(name):
-    body = re.search(rf"^const {name} = (\{{.*?^\}})", SOURCE, re.MULTILINE | re.DOTALL)
+def _table(language, name):
+    source = (CONTENTS / "ui" / f"Translations{language}.js").read_text(encoding="utf-8")
+    body = re.search(rf"^const {name} = (\{{.*?^\}})", source, re.MULTILINE | re.DOTALL)
     return json.loads(body.group(1))
 
 
-TEXTS = _table("TEXTS")
-PLURALS = _table("PLURALS")
-SHORT_LABELS = _table("SHORT_LABELS")
-HELPER_MESSAGES = _table("HELPER_MESSAGES")
+every_language = pytest.mark.parametrize("language", LANGUAGES)
 
 
 def _interface_texts():
@@ -76,29 +74,40 @@ def _placeholders(text):
     return sorted(re.findall(r"%[1-9]", text))
 
 
-def test_interface_texts_are_translated():
+def test_every_language_file_is_listed():
+    files = {path.stem.removeprefix("Translations") for path in (CONTENTS / "ui").glob("Translations?*.js")}
+    assert files == set(LANGUAGES)
+
+
+@every_language
+def test_interface_texts_are_translated(language):
     texts, plurals = _interface_texts()
     assert len(texts) > 80 and len(plurals) == 5
     worded = {text for text in texts if re.search(r"[A-Za-z]", re.sub(r"%[1-9]", "", text))}
-    assert worded - TEXTS.keys() == set()
-    assert plurals - PLURALS.keys() == set()
+    assert worded - _table(language, "TEXTS").keys() == set()
+    assert plurals - _table(language, "PLURALS").keys() == set()
 
 
-def test_metric_names_are_translated_and_stay_distinct():
-    assert _catalog("title") - TEXTS.keys() == set()
-    assert _catalog("short_label") == SHORT_LABELS.keys()
-    assert len(set(SHORT_LABELS.values())) == len(SHORT_LABELS)
+@every_language
+def test_metric_names_are_translated_and_stay_distinct(language):
+    short_labels = _table(language, "SHORT_LABELS")
+    assert _catalog("title") - _table(language, "TEXTS").keys() == set()
+    assert _catalog("short_label") == short_labels.keys()
+    assert len(set(short_labels.values())) == len(short_labels)
 
 
-def test_helper_messages_are_translated():
+@every_language
+def test_helper_messages_are_translated(language):
     messages = _helper_messages()
     assert len(messages) > 80
     patterns = [
-        re.compile(re.sub(r"%[1-9]", "(.+?)", re.escape(key))) for key in HELPER_MESSAGES
+        re.compile(re.sub(r"%[1-9]", "(.+?)", re.escape(key))) for key in _table(language, "HELPER_MESSAGES")
     ]
     assert {text for text in messages if not any(p.fullmatch(text) for p in patterns)} == set()
 
 
-@pytest.mark.parametrize("table", [TEXTS, HELPER_MESSAGES])
-def test_translations_keep_the_placeholders(table):
+@every_language
+@pytest.mark.parametrize("name", ["TEXTS", "HELPER_MESSAGES"])
+def test_translations_keep_the_placeholders(language, name):
+    table = _table(language, name)
     assert [key for key, value in table.items() if _placeholders(key) != _placeholders(value)] == []

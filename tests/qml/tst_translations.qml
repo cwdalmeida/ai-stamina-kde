@@ -11,6 +11,12 @@ TestCase {
         compare(Translations.resolved("auto", ["pt-BR", "en-US"]), "pt_BR")
         compare(Translations.resolved("auto", ["en-US", "pt-BR"]), "en")
         compare(Translations.resolved(undefined, []), "en")
+        for (const language of ["es", "fr", "de"])
+            compare(Translations.resolved(language, ["en-US"]), language)
+        compare(Translations.resolved("auto", ["es-MX"]), "es")
+        compare(Translations.resolved("auto", ["fr"]), "fr")
+        compare(Translations.resolved("auto", ["de_AT"]), "de")
+        compare(Translations.resolved("auto", ["it-IT", "de-DE"]), "en")
     }
 
     function test_textsAreFilledIn() {
@@ -29,6 +35,18 @@ TestCase {
         compare(Translations.plural("en", "%1 credit", "%1 credits", ["820"]), "820 credits")
         compare(Translations.plural("pt_BR", "%1 credit", "%1 credits", ["0"]), "0 crédito")
         compare(Translations.plural("en", "%1 credit", "%1 credits", ["0"]), "0 credits")
+    }
+
+    function test_everyLanguageIsUsed() {
+        const left = language => Translations.text(language, "Resets in %1", ["2h"])
+        compare(["es", "fr", "de"].map(left),
+                ["Se reinicia en 2h", "Réinitialisation dans 2h", "Zurücksetzung in 2h"])
+        const none = language => Translations.plural(language, "%1 credit", "%1 credits", ["0"])
+        compare(["es", "fr", "de"].map(none), ["0 créditos", "0 crédit", "0 Credits"])
+        compare(["es", "fr", "de"].map(language => Translations.shortLabel(language, "W")), ["Sm", "H", "W"])
+        const message = language => Translations.helperMessage(language, "Codex could not be reached.")
+        compare(["es", "fr", "de"].map(message),
+                ["No se pudo conectar con Codex.", "Impossible de joindre Codex.", "Codex war nicht erreichbar."])
     }
 
     function test_helperMessages() {
