@@ -269,6 +269,13 @@ TestCase {
         compare(Logic.numberFromText("85% do painel", 90), 85)
     }
 
+    function test_chartWidthStaysInRange() {
+        compare(Logic.chartWidth(250), 250)
+        compare(Logic.chartWidth(1), 30)
+        compare(Logic.chartWidth(5000), 800)
+        compare(Logic.chartWidth(undefined), 100)
+    }
+
     function test_blueIsRecognized() {
         verify(Logic.isBlue(Qt.color("#3daee9")))
         verify(Logic.isBlue(Qt.color("#257de0")))

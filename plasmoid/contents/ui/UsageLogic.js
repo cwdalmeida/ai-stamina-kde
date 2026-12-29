@@ -339,6 +339,16 @@ function chartHeight(value) {
     return percent > 0 ? Math.max(MIN_CHART_HEIGHT, Math.min(100, percent)) : DEFAULT_CHART_HEIGHT
 }
 
+// The panel chart's width, in pixels.
+const MIN_CHART_WIDTH = 30
+const MAX_CHART_WIDTH = 800
+const DEFAULT_CHART_WIDTH = 100
+
+function chartWidth(value) {
+    const pixels = Math.round(Number(value))
+    return pixels > 0 ? Math.max(MIN_CHART_WIDTH, Math.min(MAX_CHART_WIDTH, pixels)) : DEFAULT_CHART_WIDTH
+}
+
 // The number typed in a field that shows "1,440 min", or the old value.
 function numberFromText(text, fallback) {
     const digits = String(text).replace(/[^0-9]/g, "")

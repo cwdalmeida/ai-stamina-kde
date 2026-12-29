@@ -33,6 +33,8 @@ KCM.ScrollViewKCM {
     property int cfg_historyMinutesDefault: 10
     property int cfg_panelMinutes: 300
     property int cfg_panelMinutesDefault: 300
+    property int cfg_chartWidth: 100
+    property int cfg_chartWidthDefault: 100
     property int cfg_chartHeight: 90
     property int cfg_chartHeightDefault: 90
     property int cfg_refreshInterval: 300
@@ -62,6 +64,9 @@ KCM.ScrollViewKCM {
     property var updateInfo: null
     property string updateMessage: ""
     property bool checkingUpdate: false
+    // In a vertical panel the chart takes the size the panel leaves it.
+    readonly property bool sizesChart: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+        && Plasmoid.formFactor !== PlasmaCore.Types.Vertical
     // The form lays descriptions out on one line unless they are told to wrap.
     readonly property real textWidth: Math.min(page.width * 0.75, Kirigami.Units.gridUnit * 32)
     readonly property var languageChoices: [
@@ -384,10 +389,21 @@ KCM.ScrollViewKCM {
                     }
 
                     QQC2.SpinBox {
+                        Kirigami.FormData.label: i18nc("@label:spinbox", "Chart width:")
+                        visible: page.sizesChart
+                        from: Logic.MIN_CHART_WIDTH
+                        to: Logic.MAX_CHART_WIDTH
+                        stepSize: 10
+                        editable: true
+                        value: page.cfg_chartWidth
+                        textFromValue: value => i18nc("@label pixels", "%1 px", value)
+                        valueFromText: text => Logic.numberFromText(text, page.cfg_chartWidth)
+                        onValueModified: page.cfg_chartWidth = value
+                    }
+
+                    QQC2.SpinBox {
                         Kirigami.FormData.label: i18nc("@label:spinbox share of the panel's height", "Chart height:")
-                        // A vertical panel has no height to share out.
-                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
-                            && Plasmoid.formFactor !== PlasmaCore.Types.Vertical
+                        visible: page.sizesChart
                         from: Logic.MIN_CHART_HEIGHT
                         to: 100
                         stepSize: 5
