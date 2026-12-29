@@ -57,9 +57,11 @@ visible and says what to do.
   `↻2` counts banked resets. When a selected limit is missing, such as Claude's
   session on accounts without one, the tool's default limit stands in.
 - **Charts in the panel.** Choose **Panel style** in Settings to draw a small
-  bar, ring, or line with each percentage. They follow left or used and turn
-  orange and red as in the popup. Money, credits, and reset counts stay
-  numbers.
+  bar or ring with each percentage. They follow left or used and turn orange
+  and red as in the popup. Money, credits, and reset counts stay numbers.
+  **Numbers, bars, and chart** adds a chart of each tool's first percentage,
+  like Plasma's system monitors: its peaks show when the limit was being used
+  over the last five hours, or any time span you set.
 - **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
   over time in the popup. Set the time span in minutes, from 2 to 10,080
   (seven days), in Settings or right in the popup; it starts at 10. It's off until you turn it

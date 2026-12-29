@@ -244,6 +244,23 @@ TestCase {
         compare(Logic.chartPoints([], start, now, "used"), [])
     }
 
+    function test_consumptionShowsPeaksWhereALimitWasUsed() {
+        const at = minutes => (now + minutes * 60000) / 1000
+        const used = (readings, minutes, count) =>
+            Logic.consumptionPoints(readings, now, minutes, count).map(point => Math.round(point.y * 100) / 100)
+        // 10% in one slice, 5% in another, and a reset that isn't use.
+        compare(used([[at(-60), 0], [at(-40), 0], [at(-30), 10], [at(-20), 10], [at(-10), 2], [at(0), 7]], 60, 6),
+                [0, 0, 1, 0, 0, 0.5])
+        // Two readings far apart share what was used over the time between.
+        compare(used([[at(-30), 0], [at(0), 9]], 60, 6), [0, 0, 0, 1, 1, 1])
+        // Use from before the period counts only for its part inside.
+        compare(used([[at(-120), 0], [at(-50), 7], [at(-40), 9]], 60, 6), [0.5, 1, 0, 0, 0, 0])
+        compare(used([[at(-5), 40]], 60, 3), [0, 0, 0])
+        compare(Logic.consumptionPoints([], now, 60, 6), [])
+        compare(Logic.consumptionPoints([[at(-5), 40]], now, 60, 3).map(point => point.x), [0, 0.5, 1])
+        compare(Logic.historyMinutes(undefined, 300), 300)
+    }
+
     function test_chartPointerReadsTheNearestReading() {
         const at = minutes => (now + minutes * 60000) / 1000
         const session = [[at(-90), 0], [at(-30), 60], [at(0), 20]]

@@ -11,6 +11,13 @@ MouseArea {
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property int markSize: Kirigami.Units.iconSizes.small
+    // Charts use the panel's thickness: its height, or its width when vertical.
+    readonly property real chartWidth: vertical
+        ? Math.max(Kirigami.Units.gridUnit * 2, Math.min(width - Kirigami.Units.smallSpacing * 2, Kirigami.Units.gridUnit * 6))
+        : Kirigami.Units.gridUnit * 5.5
+    readonly property real chartHeight: vertical
+        ? Kirigami.Units.iconSizes.smallMedium
+        : Math.max(Kirigami.Units.iconSizes.small, Math.min(height - Kirigami.Units.smallSpacing * 2, Kirigami.Units.gridUnit * 2.5))
 
     implicitWidth: content.implicitWidth + Kirigami.Units.smallSpacing * 2
     implicitHeight: content.implicitHeight + Kirigami.Units.smallSpacing
@@ -56,130 +63,129 @@ MouseArea {
         Repeater {
             model: root.compactGroups
 
-            delegate: RowLayout {
+            delegate: GridLayout {
                 id: group
                 required property var modelData
                 readonly property bool showsLabels: group.modelData.readings.length > 1
-                spacing: Kirigami.Units.smallSpacing / 2
+                // One chart per tool keeps the panel short: its first percentage.
+                readonly property var chartReading: root.panelStyle === "lines"
+                    ? group.modelData.readings.find(item => item.type === "percentage") || null
+                    : null
+                columns: compactRoot.vertical ? 1 : 2
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
 
-                Kirigami.Icon {
-                    source: root.providerIconSource(group.modelData.provider_id)
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                    Layout.rightMargin: Kirigami.Units.smallSpacing / 2
-                    isMask: true
-                    color: Kirigami.Theme.textColor
-                }
+                RowLayout {
+                    spacing: Kirigami.Units.smallSpacing / 2
 
-                PlasmaComponents.Label {
-                    visible: group.modelData.readings.length === 0
-                    text: "—"
-                    font.bold: true
-                    opacity: 0.7
-                }
+                    Kirigami.Icon {
+                        source: root.providerIconSource(group.modelData.provider_id)
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        Layout.rightMargin: Kirigami.Units.smallSpacing / 2
+                        isMask: true
+                        color: Kirigami.Theme.textColor
+                    }
 
-                Repeater {
-                    model: group.modelData.readings
+                    PlasmaComponents.Label {
+                        visible: group.modelData.readings.length === 0
+                        text: "—"
+                        font.bold: true
+                        opacity: 0.7
+                    }
 
-                    delegate: ColumnLayout {
-                        id: reading
-                        required property var modelData
-                        required property int index
-                        // Money, credits, and reset counts have no share to draw.
-                        readonly property bool chartable: reading.modelData.type === "percentage"
-                        spacing: 1
-                        Layout.leftMargin: reading.index > 0 ? Kirigami.Units.smallSpacing : 0
+                    Repeater {
+                        model: group.modelData.readings
 
-                        RowLayout {
+                        delegate: ColumnLayout {
+                            id: reading
+                            required property var modelData
+                            required property int index
+                            // Money, credits, and reset counts have no share to draw.
+                            readonly property bool chartable: reading.modelData.type === "percentage"
                             spacing: 1
+                            Layout.leftMargin: reading.index > 0 ? Kirigami.Units.smallSpacing : 0
 
+                            RowLayout {
+                                spacing: 1
+
+                                Loader {
+                                    active: root.panelStyle === "rings" && reading.chartable
+                                    visible: active
+                                    Layout.preferredWidth: compactRoot.markSize
+                                    Layout.preferredHeight: compactRoot.markSize
+                                    Layout.rightMargin: Kirigami.Units.smallSpacing / 2
+                                    sourceComponent: UsageRing {
+                                        percent: reading.modelData.value
+                                        fillColor: root.barColor(reading.modelData.rawUsed)
+                                        trackOpacity: 0.25
+                                    }
+                                }
+                                PlasmaComponents.Label {
+                                    // The reset count's ↻ already says what it is.
+                                    visible: group.showsLabels && reading.modelData.metric !== "resets"
+                                    text: root.metricShortLabel(group.modelData.provider_id, reading.modelData.metric)
+                                    opacity: 0.65
+                                    font.pixelSize: Math.max(Kirigami.Theme.smallFont.pixelSize - 1, 7)
+                                    Layout.alignment: Qt.AlignBaseline
+                                }
+                                PlasmaComponents.Label {
+                                    text: root.readingText(reading.modelData)
+                                    font.bold: true
+                                    font.features: ({ "tnum": 1 })
+                                    Layout.alignment: Qt.AlignBaseline
+                                }
+                                // A session on pace to run out before its reset. Stale
+                                // data makes the pace doubtful, so stale wins.
+                                Kirigami.Icon {
+                                    visible: reading.modelData.atRisk && !group.modelData.stale
+                                    source: "chronometer"
+                                    Layout.preferredWidth: compactRoot.markSize
+                                    Layout.preferredHeight: compactRoot.markSize
+                                    color: Kirigami.Theme.neutralTextColor
+                                    isMask: true
+                                }
+                            }
+
+                            // Readings without a bar keep its space, so every
+                            // number in the panel stays on one line.
                             Loader {
-                                active: root.panelStyle === "rings" && reading.chartable
+                                active: root.panelStyle === "bars" || root.panelStyle === "lines"
                                 visible: active
-                                Layout.preferredWidth: compactRoot.markSize
-                                Layout.preferredHeight: compactRoot.markSize
-                                Layout.rightMargin: Kirigami.Units.smallSpacing / 2
-                                sourceComponent: UsageRing {
-                                    percent: reading.modelData.value
+                                opacity: reading.chartable ? 1 : 0
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 3
+                                sourceComponent: UsageBar {
+                                    percent: reading.chartable ? reading.modelData.value : 0
                                     fillColor: root.barColor(reading.modelData.rawUsed)
                                     trackOpacity: 0.25
                                 }
                             }
-                            Loader {
-                                active: root.panelStyle === "lines" && reading.chartable
-                                visible: active
-                                Layout.preferredWidth: Kirigami.Units.gridUnit * 2
-                                Layout.preferredHeight: compactRoot.markSize
-                                Layout.rightMargin: Kirigami.Units.smallSpacing / 2
-                                sourceComponent: Item {
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
-                                        height: 1
-                                        color: Kirigami.Theme.textColor
-                                        opacity: 0.25
-                                    }
-                                    UsageLine {
-                                        anchors.fill: parent
-                                        lineWidth: 1.5
-                                        lineColor: root.barColor(reading.modelData.rawUsed)
-                                        points: Logic.chartPoints(
-                                            (root.history[group.modelData.provider_id] || {})[reading.modelData.metric] || [],
-                                            root.now - root.historyMinutes * 60 * 1000,
-                                            root.now,
-                                            root.usageMode
-                                        )
-                                    }
-                                }
-                            }
-                            PlasmaComponents.Label {
-                                // The reset count's ↻ already says what it is.
-                                visible: group.showsLabels && reading.modelData.metric !== "resets"
-                                text: root.metricShortLabel(group.modelData.provider_id, reading.modelData.metric)
-                                opacity: 0.65
-                                font.pixelSize: Math.max(Kirigami.Theme.smallFont.pixelSize - 1, 7)
-                                Layout.alignment: Qt.AlignBaseline
-                            }
-                            PlasmaComponents.Label {
-                                text: root.readingText(reading.modelData)
-                                font.bold: true
-                                font.features: ({ "tnum": 1 })
-                                Layout.alignment: Qt.AlignBaseline
-                            }
-                            // A session on pace to run out before its reset. Stale
-                            // data makes the pace doubtful, so stale wins.
-                            Kirigami.Icon {
-                                visible: reading.modelData.atRisk && !group.modelData.stale
-                                source: "chronometer"
-                                Layout.preferredWidth: compactRoot.markSize
-                                Layout.preferredHeight: compactRoot.markSize
-                                color: Kirigami.Theme.neutralTextColor
-                                isMask: true
-                            }
                         }
+                    }
 
-                        // Readings without a bar keep its space, so every
-                        // number in the panel stays on one line.
-                        Loader {
-                            active: root.panelStyle === "bars"
-                            visible: active
-                            opacity: reading.chartable ? 1 : 0
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 3
-                            sourceComponent: UsageBar {
-                                percent: reading.chartable ? reading.modelData.value : 0
-                                fillColor: root.barColor(reading.modelData.rawUsed)
-                                trackOpacity: 0.25
-                            }
-                        }
+                    Kirigami.Icon {
+                        visible: group.modelData.stale
+                        source: "data-warning"
+                        Layout.preferredWidth: compactRoot.markSize
+                        Layout.preferredHeight: compactRoot.markSize
                     }
                 }
 
-                Kirigami.Icon {
-                    visible: group.modelData.stale
-                    source: "data-warning"
-                    Layout.preferredWidth: compactRoot.markSize
-                    Layout.preferredHeight: compactRoot.markSize
+                Loader {
+                    active: group.chartReading !== null
+                    visible: active
+                    Layout.preferredWidth: compactRoot.chartWidth
+                    Layout.preferredHeight: compactRoot.chartHeight
+                    sourceComponent: UsageArea {
+                        lineColor: root.barColor(group.chartReading.rawUsed)
+                        points: Logic.consumptionPoints(
+                            (root.history[group.modelData.provider_id] || {})[group.chartReading.metric] || [],
+                            root.now,
+                            root.panelMinutes,
+                            Math.max(Math.round(width / 2), 2)
+                        )
+                    }
                 }
             }
         }

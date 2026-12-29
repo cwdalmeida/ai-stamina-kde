@@ -57,6 +57,9 @@ PlasmoidItem {
         Plasmoid.configuration.usageMode === "used" ? "used" : "remaining"
     readonly property bool usageHistory: Plasmoid.configuration.usageHistory === true
     readonly property int historyMinutes: Logic.historyMinutes(Plasmoid.configuration.historyMinutes)
+    readonly property int panelMinutes: Logic.historyMinutes(
+        Plasmoid.configuration.panelMinutes, Logic.DEFAULT_PANEL_MINUTES
+    )
     readonly property string panelStyle: Logic.panelStyle(
         Plasmoid.configuration.panelStyle, root.usageHistory
     )

@@ -317,14 +317,16 @@ function panelStyle(value, hasHistory) {
 const MIN_HISTORY_MINUTES = 2
 const MAX_HISTORY_MINUTES = 7 * 24 * 60
 const DEFAULT_HISTORY_MINUTES = 10
+// A Claude or Codex session: long enough for the panel to show its peaks.
+const DEFAULT_PANEL_MINUTES = 5 * 60
 // Neighbors stay apart for color-blind readers in this order.
 const SERIES_LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
 const SERIES_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"]
 
-function historyMinutes(value) {
+function historyMinutes(value, fallback) {
     const minutes = Math.round(Number(value))
     if (!(minutes > 0))
-        return DEFAULT_HISTORY_MINUTES
+        return fallback || DEFAULT_HISTORY_MINUTES
     return Math.max(MIN_HISTORY_MINUTES, Math.min(MAX_HISTORY_MINUTES, minutes))
 }
 
@@ -376,6 +378,38 @@ function chartPoints(readings, startMs, endMs, usageMode) {
             add(endMs, last[1])
     }
     return result
+}
+
+// How much of a limit was used in each of `count` equal slices of the last
+// `minutes`, as {x, y} from 0 to 1 where 1 is the busiest slice. What was used
+// between two readings is spread evenly over the time between them, and a drop
+// is a reset, not use. Slices start at fixed times, so peaks move with the
+// clock without changing shape.
+function consumptionPoints(readings, nowMs, minutes, count) {
+    if (readings.length === 0)
+        return []
+    const size = minutes * 60 * 1000 / count
+    const startMs = (Math.ceil(nowMs / size) - count) * size
+    const slices = new Array(count).fill(0)
+    for (let index = 1; index < readings.length; index++) {
+        const from = readings[index - 1][0] * 1000
+        const to = readings[index][0] * 1000
+        const used = readings[index][1] - readings[index - 1][1]
+        if (used <= 0 || to <= from || to <= startMs)
+            continue
+        const first = Math.max(Math.floor((from - startMs) / size), 0)
+        const last = Math.min(Math.floor((to - startMs) / size), count - 1)
+        for (let slice = first; slice <= last; slice++) {
+            const sliceStart = startMs + slice * size
+            const shared = Math.min(to, sliceStart + size) - Math.max(from, sliceStart)
+            slices[slice] += used * Math.max(shared, 0) / (to - from)
+        }
+    }
+    const busiest = Math.max(...slices)
+    return slices.map((used, slice) => ({
+        x: slice / (count - 1),
+        y: busiest > 0 ? used / busiest : 0
+    }))
 }
 
 // The reading time closest to `ms` in any line between two moments, or -1.

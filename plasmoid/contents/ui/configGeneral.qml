@@ -30,6 +30,8 @@ KCM.ScrollViewKCM {
     property bool cfg_usageHistoryDefault: false
     property int cfg_historyMinutes: 10
     property int cfg_historyMinutesDefault: 10
+    property int cfg_panelMinutes: 300
+    property int cfg_panelMinutesDefault: 300
     property int cfg_refreshInterval: 300
     property int cfg_refreshIntervalDefault: 300
     property bool cfg_usageSharing: false
@@ -74,7 +76,7 @@ KCM.ScrollViewKCM {
         { value: "numbers", text: i18n("Numbers") },
         { value: "bars", text: i18n("Numbers and bars") },
         { value: "rings", text: i18n("Numbers and rings") },
-        { value: "lines", text: i18n("Numbers and lines") }
+        { value: "lines", text: i18n("Numbers, bars, and chart") }
     ]
 
     // These stand in for KDE's functions of the same names here and in every
@@ -347,11 +349,32 @@ KCM.ScrollViewKCM {
                         currentIndex: page.panelStyleChoices.findIndex(
                             choice => choice.value === Logic.panelStyle(page.cfg_panelStyle, page.cfg_usageHistory))
                         onActivated: {
-                            // Lines need the history.
+                            // The chart needs the history.
                             if (currentValue === "lines")
                                 page.cfg_usageHistory = true
                             page.cfg_panelStyle = currentValue
                         }
+                    }
+
+                    QQC2.SpinBox {
+                        Kirigami.FormData.label: i18nc("@label:spinbox time span of the panel chart", "Panel chart:")
+                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+                        from: Logic.MIN_HISTORY_MINUTES
+                        to: Logic.MAX_HISTORY_MINUTES
+                        stepSize: value < 10 ? 1 : 10
+                        editable: true
+                        value: page.cfg_panelMinutes
+                        textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))
+                        valueFromText: text => Logic.minutesFromText(text, page.cfg_panelMinutes)
+                        onValueModified: page.cfg_panelMinutes = value
+                    }
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+                        text: i18n("Peaks show when a limit was being used. The busiest moment fills the height.")
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
                     }
 
                     QQC2.CheckBox {

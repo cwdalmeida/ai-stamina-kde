@@ -32,6 +32,9 @@
         <entry name="historyMinutes" type="Int">
             <default>10</default>
         </entry>
+        <entry name="panelMinutes" type="Int">
+            <default>300</default>
+        </entry>
         <entry name="refreshInterval" type="Int">
             <default>300</default>
         </entry>
