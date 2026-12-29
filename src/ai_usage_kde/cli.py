@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
-from .core import share
+from .core import history, share
 from .core.catalog import PROVIDER_IDS
 from .core.snapshot import (
     LOGIN_TAG_PROVIDERS,
@@ -54,6 +54,19 @@ def parser() -> argparse.ArgumentParser:
         "--check-update",
         action="store_true",
         help="Check the latest GitHub release without reading provider credentials.",
+    )
+    result.add_argument(
+        "--history",
+        action="store_true",
+        help=(
+            "Also add this refresh's percentages to the line chart's history, kept "
+            "for seven days, and include it in the JSON."
+        ),
+    )
+    result.add_argument(
+        "--history-remove",
+        action="store_true",
+        help="Delete the line chart's history.",
     )
     sharing = result.add_argument_group(
         "sharing",
@@ -133,6 +146,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.share_remove:
         share.remove()
         return 0
+    if args.history_remove:
+        history.remove()
+        return 0
     if args.share_only:
         try:
             share.resave(_share_settings(args))
@@ -167,6 +183,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             except Exception as error:  # noqa: BLE001 - the reading matters more
                 # The widget still gets its reading; the file waits for the next one.
                 print(f"Couldn't save the shared reading: {error}", file=sys.stderr)
+        if args.history:
+            try:
+                payload["history"] = history.record(payload)
+            except Exception as error:  # noqa: BLE001 - the reading matters more
+                print(f"Couldn't save the usage history: {error}", file=sys.stderr)
     print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     return 0
 

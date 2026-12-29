@@ -6,6 +6,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
 import "ProviderCatalog.js" as Catalog
+import "Translations.js" as Translations
 import "UsageLogic.js" as Logic
 
 KCM.ScrollViewKCM {
@@ -19,8 +20,16 @@ KCM.ScrollViewKCM {
     property string cfg_providerMetricsDefault: "{\"claude\":[\"weekly\"],\"codex\":[\"weekly\"]}"
     property string cfg_providerOrder: "[]"
     property string cfg_providerOrderDefault: "[]"
+    property string cfg_language: "pt_BR"
+    property string cfg_languageDefault: "pt_BR"
     property string cfg_usageMode: "remaining"
     property string cfg_usageModeDefault: "remaining"
+    property string cfg_panelStyle: "numbers"
+    property string cfg_panelStyleDefault: "numbers"
+    property bool cfg_usageHistory: false
+    property bool cfg_usageHistoryDefault: false
+    property int cfg_historyMinutes: 1440
+    property int cfg_historyMinutesDefault: 1440
     property int cfg_refreshInterval: 300
     property int cfg_refreshIntervalDefault: 300
     property bool cfg_usageSharing: false
@@ -31,6 +40,8 @@ KCM.ScrollViewKCM {
     property bool cfg_initialSetupCompleteDefault: false
 
     readonly property string version: "2.2.1"
+    // Follows the choice before it is applied, as a preview.
+    readonly property string language: Translations.resolved(page.cfg_language, Qt.locale().uiLanguages)
     readonly property var catalogModel: Catalog.providers
     // The widget's own readings, shared in memory. The page never runs a
     // second helper: it could race the widget's token refreshes or skip a
@@ -46,6 +57,11 @@ KCM.ScrollViewKCM {
     property var updateInfo: null
     property string updateMessage: ""
     property bool checkingUpdate: false
+    readonly property var languageChoices: [
+        { value: "auto", text: i18n("Automatic") },
+        { value: "en", text: "English" },
+        { value: "pt_BR", text: "Português (Brasil)" }
+    ]
     readonly property var refreshChoices: [
         { value: 60, text: i18n("Every minute") },
         { value: 300, text: i18n("Every 5 minutes") },
@@ -53,6 +69,23 @@ KCM.ScrollViewKCM {
         { value: 1800, text: i18n("Every 30 minutes") },
         { value: 3600, text: i18n("Every hour") }
     ]
+
+    readonly property var panelStyleChoices: [
+        { value: "numbers", text: i18n("Numbers") },
+        { value: "bars", text: i18n("Numbers and bars") },
+        { value: "rings", text: i18n("Numbers and rings") },
+        { value: "lines", text: i18n("Numbers and lines") }
+    ]
+
+    // These stand in for KDE's functions of the same names here and in every
+    // component inside, so texts follow the widget's Language setting.
+    function i18n(message, ...args) {
+        return Translations.text(page.language, message, args)
+    }
+
+    function i18nc(context, message, ...args) {
+        return Translations.text(page.language, message, args)
+    }
 
     // MARK: - Configuration
 
@@ -169,6 +202,7 @@ KCM.ScrollViewKCM {
                 : { text: i18nc("@info:status", "Not installed"), icon: "list-remove", tone: "muted", detail: "" }
         }
         const result = page.providerResults[providerId]
+        const detail = Translations.helperMessage(page.language, result ? result.error_message || "" : "")
         if (!result)
             return { text: page.checkingProviders ? i18nc("@info:status", "Checking…") : i18nc("@info:status", "Waiting for usage"), icon: "chronometer", tone: "muted", detail: "" }
         if (result.status === "ok") {
@@ -180,12 +214,12 @@ KCM.ScrollViewKCM {
             }
         }
         if (result.status === "stale")
-            return { text: i18nc("@info:status", "Showing the last reading"), icon: "data-warning", tone: "neutral", detail: result.error_message || "" }
+            return { text: i18nc("@info:status", "Showing the last reading"), icon: "data-warning", tone: "neutral", detail: detail }
         if (result.failure_kind === "authentication")
-            return { text: i18nc("@info:status", "Not logged in"), icon: "user-offline-symbolic", tone: "neutral", detail: result.error_message || "" }
+            return { text: i18nc("@info:status", "Not logged in"), icon: "user-offline-symbolic", tone: "neutral", detail: detail }
         if (result.failure_kind === "rate_limited")
-            return { text: i18nc("@info:status", "Rate limited"), icon: "chronometer", tone: "neutral", detail: result.error_message || "" }
-        return { text: i18nc("@info:status", "Temporarily unavailable"), icon: "data-warning", tone: "neutral", detail: result.error_message || "" }
+            return { text: i18nc("@info:status", "Rate limited"), icon: "chronometer", tone: "neutral", detail: detail }
+        return { text: i18nc("@info:status", "Temporarily unavailable"), icon: "data-warning", tone: "neutral", detail: detail }
     }
 
     function toneColor(tone) {
@@ -242,7 +276,7 @@ KCM.ScrollViewKCM {
                 const payload = JSON.parse((data["stdout"] || "").toString())
                 page.updateInfo = payload.update || null
                 if (page.updateInfo.error)
-                    page.updateMessage = page.updateInfo.error
+                    page.updateMessage = Translations.helperMessage(page.language, page.updateInfo.error)
                 else if (page.updateInfo.update_available)
                     page.updateMessage = i18n("Version %1 is available.", page.updateInfo.latest_version)
                 else
@@ -289,10 +323,62 @@ KCM.ScrollViewKCM {
                     Layout.fillWidth: true
 
                     QQC2.ComboBox {
+                        Kirigami.FormData.label: i18n("Language:")
+                        textRole: "text"
+                        valueRole: "value"
+                        model: page.languageChoices
+                        currentIndex: Math.max(0, page.languageChoices.findIndex(
+                            choice => choice.value === page.cfg_language))
+                        onActivated: page.cfg_language = currentValue
+                    }
+
+                    QQC2.ComboBox {
                         Kirigami.FormData.label: i18n("Show:")
                         model: [i18n("How much is left"), i18n("How much is used")]
                         currentIndex: page.cfg_usageMode === "used" ? 1 : 0
                         onActivated: page.cfg_usageMode = currentIndex === 1 ? "used" : "remaining"
+                    }
+
+                    QQC2.ComboBox {
+                        Kirigami.FormData.label: i18n("Panel style:")
+                        textRole: "text"
+                        valueRole: "value"
+                        model: page.panelStyleChoices
+                        currentIndex: page.panelStyleChoices.findIndex(
+                            choice => choice.value === Logic.panelStyle(page.cfg_panelStyle, page.cfg_usageHistory))
+                        onActivated: {
+                            // Lines need the history.
+                            if (currentValue === "lines")
+                                page.cfg_usageHistory = true
+                            page.cfg_panelStyle = currentValue
+                        }
+                    }
+
+                    QQC2.CheckBox {
+                        Kirigami.FormData.label: i18n("Line chart:")
+                        text: i18n("Keep a history and chart it in the popup")
+                        checked: page.cfg_usageHistory
+                        onToggled: page.cfg_usageHistory = checked
+                    }
+
+                    QQC2.SpinBox {
+                        Kirigami.FormData.label: i18nc("@label:spinbox time span of the line chart", "X axis:")
+                        enabled: page.cfg_usageHistory
+                        from: Logic.MIN_HISTORY_MINUTES
+                        to: Logic.MAX_HISTORY_MINUTES
+                        stepSize: 30
+                        editable: true
+                        value: page.cfg_historyMinutes
+                        textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))
+                        valueFromText: text => Logic.minutesFromText(text, page.cfg_historyMinutes)
+                        onValueModified: page.cfg_historyMinutes = value
+                    }
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: i18n("Saves the percentages of the last 7 days on this computer. Turning it off deletes them.")
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
                     }
 
                     QQC2.ComboBox {
@@ -504,14 +590,15 @@ KCM.ScrollViewKCM {
                             delegate: QQC2.CheckBox {
                                 id: metricCheck
                                 required property var modelData
+                                readonly property string title: i18n(metricCheck.modelData.title)
                                 readonly property bool available: page.metricAvailable(rowItem.providerId, metricCheck.modelData.id)
-                                text: metricCheck.modelData.title
+                                text: metricCheck.title
                                 opacity: metricCheck.available ? 1 : 0.6
                                 checked: page.selectedMetrics(rowItem.providerId).indexOf(metricCheck.modelData.id) >= 0
                                 onToggled: page.setMetric(rowItem.providerId, metricCheck.modelData.id, checked)
                                 QQC2.ToolTip.text: metricCheck.available
-                                    ? i18n("Show %1 in the panel", metricCheck.modelData.title)
-                                    : i18n("This account doesn't report %1 right now.", metricCheck.modelData.title)
+                                    ? i18n("Show %1 in the panel", metricCheck.title)
+                                    : i18n("This account doesn't report %1 right now.", metricCheck.title)
                                 QQC2.ToolTip.visible: hovered
                                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                             }
@@ -560,7 +647,7 @@ KCM.ScrollViewKCM {
                         }
                         QQC2.Label {
                             Layout.fillWidth: true
-                            text: i18n("Reads the logins your tools already saved on this computer and asks only each provider's own usage endpoint. No account, analytics, or usage history.")
+                            text: i18n("Reads the logins your tools already saved on this computer and asks only each provider's own usage endpoint. No account or analytics.")
                             wrapMode: Text.WordWrap
                             opacity: 0.7
                         }

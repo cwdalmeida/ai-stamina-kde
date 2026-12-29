@@ -67,31 +67,11 @@ Rectangle {
             }
         }
 
-        Item {
+        UsageBar {
             Layout.fillWidth: true
             implicitHeight: Math.max(Math.round(Kirigami.Units.gridUnit * 0.3), 4)
-
-            Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
-            }
-            Rectangle {
-                anchors {
-                    left: parent.left
-                    top: parent.top
-                    bottom: parent.bottom
-                }
-                width: parent.width * Math.max(0, Math.min(1, tile.shown / 100))
-                radius: height / 2
-                color: root.barColor(tile.rawUsed)
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Kirigami.Units.longDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
+            percent: tile.shown
+            fillColor: root.barColor(tile.rawUsed)
         }
 
         PlasmaComponents.Label {

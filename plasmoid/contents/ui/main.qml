@@ -5,6 +5,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.kirigami as Kirigami
 import "ProviderCatalog.js" as Catalog
+import "Translations.js" as Translations
 import "UsageLogic.js" as Logic
 
 PlasmoidItem {
@@ -38,15 +39,27 @@ PlasmoidItem {
     // A settings change waiting for the running refresh, which saves the
     // shared reading with the settings it started with.
     property bool shareQueued: false
+    // The line chart's readings by provider and metric, as the helper keeps
+    // them, and a deletion waiting for the refresh that may still save them.
+    property var history: ({})
+    property bool historyRemovalQueued: false
     // Countdowns and forecasts are re-evaluated against this clock.
     property double now: Date.now()
 
     readonly property string version: "2.2.1"
+    readonly property string language: Translations.resolved(
+        Plasmoid.configuration.language, Qt.locale().uiLanguages
+    )
     readonly property int refreshInterval: normalizedRefresh(
         Plasmoid.configuration.refreshInterval || 300
     )
     readonly property string usageMode:
         Plasmoid.configuration.usageMode === "used" ? "used" : "remaining"
+    readonly property bool usageHistory: Plasmoid.configuration.usageHistory === true
+    readonly property int historyMinutes: Logic.historyMinutes(Plasmoid.configuration.historyMinutes)
+    readonly property string panelStyle: Logic.panelStyle(
+        Plasmoid.configuration.panelStyle, root.usageHistory
+    )
     readonly property bool usageSharing: Plasmoid.configuration.usageSharing === true
     readonly property var providerOrder: Logic.normalizedOrder(
         Logic.parseJson(Plasmoid.configuration.providerOrder, [])
@@ -104,6 +117,20 @@ PlasmoidItem {
         return result
     }
 
+    // These stand in for KDE's functions of the same names here and in every
+    // component inside, so texts follow the widget's Language setting.
+    function i18n(message, ...args) {
+        return Translations.text(root.language, message, args)
+    }
+
+    function i18nc(context, message, ...args) {
+        return Translations.text(root.language, message, args)
+    }
+
+    function i18ncp(context, singular, plural, ...args) {
+        return Translations.plural(root.language, singular, plural, args)
+    }
+
     function normalizedRefresh(value) {
         const choices = [60, 300, 900, 1800, 3600]
         let closest = choices[0]
@@ -123,7 +150,17 @@ PlasmoidItem {
 
     function metricTitle(providerId, metricId) {
         const metric = Catalog.metric(providerId, metricId)
-        return metric ? metric.title : metricId
+        return metric ? root.i18n(metric.title) : metricId
+    }
+
+    function metricShortLabel(providerId, metricId) {
+        const metric = Catalog.metric(providerId, metricId)
+        return metric ? Translations.shortLabel(root.language, metric.short_label) : ""
+    }
+
+    // The helper's messages come in English.
+    function helperText(message) {
+        return Translations.helperMessage(root.language, message || "")
     }
 
     function providerIconSource(providerId) {
@@ -192,6 +229,19 @@ PlasmoidItem {
         return "—"
     }
 
+    // A moment on the line chart's time axis.
+    function chartTime(ms) {
+        const date = new Date(ms)
+        const time = Qt.formatTime(date, Qt.locale().timeFormat(Locale.ShortFormat))
+        return root.historyMinutes > 24 * 60
+            ? i18nc("@label weekday and time", "%1 %2", date.toLocaleDateString(Qt.locale(root.language), "ddd"), time)
+            : time
+    }
+
+    function minutesText(minutes) {
+        return i18nc("@label minutes", "%1 min", Number(minutes).toLocaleString(Qt.locale(), "f", 0))
+    }
+
     function retryText(iso) {
         const target = Date.parse(iso)
         if (!isFinite(target))
@@ -245,6 +295,8 @@ PlasmoidItem {
             command += " --login-tags=" + tagged.join(",")
         if (root.usageSharing)
             command += " --share" + root.shareArguments()
+        if (root.usageHistory)
+            command += " --history"
         const pending = Object.assign({}, root.pendingResetDetails)
         pending[command] = details
         root.pendingResetDetails = pending
@@ -345,6 +397,8 @@ PlasmoidItem {
             installed_provider_ids: payload.installed_provider_ids || [],
             providers: payload.providers || []
         }
+        if (payload.history && root.usageHistory)
+            root.history = payload.history
         root.hasData = true
         root.lastError = ""
         root.lastUpdate = new Date()
@@ -386,6 +440,13 @@ PlasmoidItem {
         shareSource.connectSource(root.usageSharing
             ? "python3 -m ai_usage_kde --share-only" + root.shareArguments()
             : "python3 -m ai_usage_kde --share-remove")
+    }
+
+    function removeHistory() {
+        root.history = {}
+        root.historyRemovalQueued = root.refreshing
+        if (!root.refreshing)
+            shareSource.connectSource("python3 -m ai_usage_kde --history-remove")
     }
 
     function setUsageMode(mode) {
@@ -446,6 +507,11 @@ PlasmoidItem {
             if (root.shareQueued && !root.refreshing) {
                 root.shareQueued = false
                 root.syncShare()
+            }
+            if (root.historyRemovalQueued && !root.refreshing) {
+                root.historyRemovalQueued = false
+                if (!root.usageHistory)
+                    root.removeHistory()
             }
         }
     }
@@ -541,6 +607,12 @@ PlasmoidItem {
             root.refresh()
         else
             root.syncShare()
+    }
+    onUsageHistoryChanged: {
+        if (root.usageHistory)
+            root.refresh()
+        else
+            root.removeHistory()
     }
     onUsageModeChanged: if (root.usageSharing) Qt.callLater(root.syncShare)
     onProviderOrderChanged: if (root.usageSharing) Qt.callLater(root.syncShare)

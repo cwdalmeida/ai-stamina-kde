@@ -5,6 +5,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
+import "UsageLogic.js" as Logic
 
 PlasmaExtras.Representation {
     id: full
@@ -163,6 +164,29 @@ PlasmaExtras.Representation {
             ColumnLayout {
                 width: providerScroll.availableWidth
                 spacing: Kirigami.Units.largeSpacing
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: root.usageHistory
+                    spacing: Kirigami.Units.smallSpacing
+
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        text: i18nc("@label:spinbox time span of the line charts", "Line charts show the last:")
+                        elide: Text.ElideRight
+                    }
+                    PlasmaComponents.SpinBox {
+                        from: Logic.MIN_HISTORY_MINUTES
+                        to: Logic.MAX_HISTORY_MINUTES
+                        stepSize: 30
+                        editable: true
+                        value: root.historyMinutes
+                        textFromValue: value => root.minutesText(value)
+                        valueFromText: text => Logic.minutesFromText(text, root.historyMinutes)
+                        onValueModified: Plasmoid.configuration.historyMinutes = value
+                    }
+                }
 
                 Repeater {
                     model: root.visibleProviders

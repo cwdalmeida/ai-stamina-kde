@@ -209,6 +209,50 @@ TestCase {
         compare(Logic.currencySymbol("SEK"), "SEK ")
     }
 
+    function test_unknownPanelStylesFallBackToNumbers() {
+        compare(Logic.panelStyle("numbers"), "numbers")
+        compare(Logic.panelStyle("bars"), "bars")
+        compare(Logic.panelStyle("rings"), "rings")
+        compare(Logic.panelStyle("lines", true), "lines")
+        compare(Logic.panelStyle("lines", false), "numbers")
+        compare(Logic.panelStyle("pie"), "numbers")
+        compare(Logic.panelStyle(undefined), "numbers")
+    }
+
+    function test_historyMinutesStayInRange() {
+        compare(Logic.historyMinutes(90), 90)
+        compare(Logic.historyMinutes(1), 10)
+        compare(Logic.historyMinutes(999999), 7 * 24 * 60)
+        compare(Logic.historyMinutes(undefined), 1440)
+        compare(Logic.minutesFromText("1.440 min", 5), 1440)
+        compare(Logic.minutesFromText("min", 5), 5)
+    }
+
+    function test_chartPointsFitTheChosenPeriod() {
+        const at = minutes => (now + minutes * 60000) / 1000
+        const readings = [[at(-90), 0], [at(-30), 60], [at(0), 20]]
+        const start = now - hour
+        compare(Logic.chartPoints(readings, start, now, "used"),
+                [{ x: 0, y: 0.3 }, { x: 0.5, y: 0.6 }, { x: 1, y: 0.2 }])
+        compare(Logic.chartPoints(readings, start, now, "remaining")[2], { x: 1, y: 0.8 })
+        // A line that starts inside the period isn't stretched to its edge.
+        compare(Logic.chartPoints(readings.slice(1), start, now, "used").length, 2)
+        compare(Logic.chartPoints([[at(-90), 5]], start, now, "used"), [])
+        compare(Logic.chartPoints([], start, now, "used"), [])
+    }
+
+    function test_chartPointerReadsTheNearestReading() {
+        const at = minutes => (now + minutes * 60000) / 1000
+        const session = [[at(-90), 0], [at(-30), 60], [at(0), 20]]
+        const weekly = [[at(-10), 40]]
+        const start = now - hour
+        const nearest = Logic.nearestReading([session, weekly], start, now, now - 12 * 60000)
+        compare(nearest, now - 10 * 60000)
+        compare(Logic.valueAt(weekly, nearest, "remaining"), 60)
+        verify(isNaN(Logic.valueAt(weekly, now - 30 * 60000, "used")))
+        compare(Logic.nearestReading([[]], start, now, now), -1)
+    }
+
     function test_severityBands() {
         compare(Logic.severity(59.9), "normal")
         compare(Logic.severity(60), "warning")

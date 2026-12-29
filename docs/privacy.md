@@ -17,10 +17,19 @@ Usage snapshots, stale readings, banked-reset details, and rate-limit
 cooldowns live only in the Plasma widget process, which shares them with its
 own settings page in memory. They disappear when Plasma
 restarts. Session forecasts are worked out from the current reading alone. AI
-Usage does not read local chat transcripts and does not keep usage history.
+Usage does not read local chat transcripts, and keeps usage history only for
+the line chart described below, when you turn it on.
 Resets are shown read-only and never redeemed.
 
-**Share with other apps** is the one exception to keeping readings in memory,
+**Line chart** is off until you turn it on. Then the helper adds each good
+reading to `$XDG_STATE_HOME/ai-usage-kde/history.json` (`~/.local/state` by
+default): the tool, the limit, the time, and the percentage used, and nothing
+else. The folder is created with mode `0700` and the file with `0600`. Readings
+older than seven days are dropped at the next one, and turning the line chart
+off deletes the file. Removing the widget while it's on leaves the file; delete
+it with `python3 -m ai_usage_kde --history-remove`.
+
+**Share with other apps** also saves a reading outside the widget's memory,
 and it's off until you turn it on. Then the helper also saves the latest
 reading to `~/.local/state/ai-usage/usage.json` after every refresh, so other
 apps can show it: limits, plans, spend, credits, banked resets and refresh

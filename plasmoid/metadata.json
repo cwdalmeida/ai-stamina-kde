@@ -5,10 +5,14 @@
             {
                 "Email": "burakgon@icloud.com",
                 "Name": "Burak"
+            },
+            {
+                "Name": "cwdalmeida"
             }
         ],
         "Category": "System Information",
         "Description": "AI coding subscription usage in your Plasma panel",
+        "Description[pt_BR]": "O uso das suas assinaturas de IA no painel do Plasma",
         "Icon": "speedometer",
         "Id": "com.bgn.aiusage",
         "License": "MIT",

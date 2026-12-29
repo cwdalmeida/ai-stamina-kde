@@ -46,8 +46,7 @@ visible and says what to do.
   popup. Bars turn orange at 60% used and red at 85%.
 - **Runs out early.** When a session is on pace to run out before it resets,
   its card says when, and a stopwatch marks it in the panel. The pace is the
-  average since the session started, worked out from the current reading, so
-  nothing is stored. Weekly and monthly limits get no estimate, because their
+  average since the session started, worked out from the current reading alone. Weekly and monthly limits get no estimate, because their
   pace depends on when you work.
 - **Banked resets.** Claude Code and Codex usage-limit resets are counted, with
   each one's expiration in the tooltip. The next one turns orange in its final
@@ -57,10 +56,20 @@ visible and says what to do.
   panel. A single limit shows just its number, several get tiny labels, and
   `↻2` counts banked resets. When a selected limit is missing, such as Claude's
   session on accounts without one, the tool's default limit stands in.
+- **Charts in the panel.** Choose **Panel style** in Settings to draw a small
+  bar, ring, or line with each percentage. They follow left or used and turn
+  orange and red as in the popup. Money, credits, and reset counts stay
+  numbers.
+- **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
+  over time in the popup. Set the time span in minutes, from 10 to 10,080
+  (seven days), in Settings or right in the popup. It's off until you turn it
+  on, because it keeps a history on disk; turning it off deletes it.
 - **Calm about failures.** A temporary error or a rate limit keeps the last
   reading visible and marks it. Rate-limit waits honor `Retry-After` for at
   most an hour, and repeated Claude limits back off from five minutes up to an
   hour.
+- **Português e inglês.** The widget is in Brazilian Portuguese by default.
+  Choose English, or the desktop's language, under **Idioma** in Settings.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
@@ -117,6 +126,8 @@ ai-usage-kde --catalog
 ai-usage-kde --check-update
 ai-usage-kde --share-only --share-order=claude,codex --share-mode=used
 ai-usage-kde --share-remove
+ai-usage-kde --providers=claude,codex --history
+ai-usage-kde --history-remove
 ```
 
 The JSON v2 response includes the provider catalog, detected provider IDs,
@@ -133,6 +144,10 @@ helper saves the shared file too; a failed save never changes the JSON it
 prints. `--share-only` saves the last reading again under new settings
 without reading a login or using the network, and `--share-remove` deletes
 it.
+
+With the line chart on, the widget adds `--history`: the helper saves the
+refresh's percentages and includes the last seven days in the JSON as
+`history`. `--history-remove` deletes them.
 
 ## Requirements
 
@@ -196,10 +211,11 @@ No. Resets are shown read-only. Redeem them in the provider's own app.
 ## Privacy
 
 No tokens, credential fingerprints, raw API responses, local transcripts, or
-usage history are printed or cached. Readings, reset details, and rate-limit
-cooldowns live only in the Plasma widget's memory, unless you turn on
-**Share with other apps**: then the latest reading is also saved for other
-apps, as described above. The only authentication
+usage history are printed or cached by default. Readings, reset details, and
+rate-limit cooldowns live only in the Plasma widget's memory, with two
+exceptions you turn on yourself: **Share with other apps** also saves the
+latest reading for other apps, as described above, and **Line chart** keeps
+seven days of percentages. The only authentication
 caches AI Usage creates are short-lived access tokens it renewed itself for
 Antigravity and the Cursor CLI, stored with mode `0600` under
 `$XDG_CACHE_HOME/ai-usage-kde` and keyed to a one-way fingerprint of the
@@ -222,6 +238,10 @@ The screenshots use made-up plans and quota values; no real credentials or
 account usage are included.
 
 ## Credits
+
+Created by [Burak](https://github.com/burakgon). Co-author:
+[cwdalmeida](https://github.com/cwdalmeida), who added the panel charts, the
+line chart, and the Portuguese translation.
 
 Provider behavior follows the AI Usage menu bar app, which adapts provider
 contracts from [OpenUsage](https://github.com/robinebers/openusage). Provider

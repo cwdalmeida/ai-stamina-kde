@@ -4,7 +4,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
-import "ProviderCatalog.js" as Catalog
+import "UsageLogic.js" as Logic
 
 MouseArea {
     id: compactRoot
@@ -81,38 +81,96 @@ MouseArea {
                 Repeater {
                     model: group.modelData.readings
 
-                    delegate: RowLayout {
+                    delegate: ColumnLayout {
                         id: reading
                         required property var modelData
                         required property int index
+                        // Money, credits, and reset counts have no share to draw.
+                        readonly property bool chartable: reading.modelData.type === "percentage"
                         spacing: 1
                         Layout.leftMargin: reading.index > 0 ? Kirigami.Units.smallSpacing : 0
 
-                        PlasmaComponents.Label {
-                            // The reset count's ↻ already says what it is.
-                            visible: group.showsLabels && reading.modelData.metric !== "resets"
-                            text: Catalog.metric(group.modelData.provider_id, reading.modelData.metric)
-                                ? Catalog.metric(group.modelData.provider_id, reading.modelData.metric).short_label
-                                : ""
-                            opacity: 0.65
-                            font.pixelSize: Math.max(Kirigami.Theme.smallFont.pixelSize - 1, 7)
-                            Layout.alignment: Qt.AlignBaseline
+                        RowLayout {
+                            spacing: 1
+
+                            Loader {
+                                active: root.panelStyle === "rings" && reading.chartable
+                                visible: active
+                                Layout.preferredWidth: compactRoot.markSize
+                                Layout.preferredHeight: compactRoot.markSize
+                                Layout.rightMargin: Kirigami.Units.smallSpacing / 2
+                                sourceComponent: UsageRing {
+                                    percent: reading.modelData.value
+                                    fillColor: root.barColor(reading.modelData.rawUsed)
+                                    trackOpacity: 0.25
+                                }
+                            }
+                            Loader {
+                                active: root.panelStyle === "lines" && reading.chartable
+                                visible: active
+                                Layout.preferredWidth: Kirigami.Units.gridUnit * 2
+                                Layout.preferredHeight: compactRoot.markSize
+                                Layout.rightMargin: Kirigami.Units.smallSpacing / 2
+                                sourceComponent: Item {
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: 1
+                                        color: Kirigami.Theme.textColor
+                                        opacity: 0.25
+                                    }
+                                    UsageLine {
+                                        anchors.fill: parent
+                                        lineWidth: 1.5
+                                        lineColor: root.barColor(reading.modelData.rawUsed)
+                                        points: Logic.chartPoints(
+                                            (root.history[group.modelData.provider_id] || {})[reading.modelData.metric] || [],
+                                            root.now - root.historyMinutes * 60 * 1000,
+                                            root.now,
+                                            root.usageMode
+                                        )
+                                    }
+                                }
+                            }
+                            PlasmaComponents.Label {
+                                // The reset count's ↻ already says what it is.
+                                visible: group.showsLabels && reading.modelData.metric !== "resets"
+                                text: root.metricShortLabel(group.modelData.provider_id, reading.modelData.metric)
+                                opacity: 0.65
+                                font.pixelSize: Math.max(Kirigami.Theme.smallFont.pixelSize - 1, 7)
+                                Layout.alignment: Qt.AlignBaseline
+                            }
+                            PlasmaComponents.Label {
+                                text: root.readingText(reading.modelData)
+                                font.bold: true
+                                font.features: ({ "tnum": 1 })
+                                Layout.alignment: Qt.AlignBaseline
+                            }
+                            // A session on pace to run out before its reset. Stale
+                            // data makes the pace doubtful, so stale wins.
+                            Kirigami.Icon {
+                                visible: reading.modelData.atRisk && !group.modelData.stale
+                                source: "chronometer"
+                                Layout.preferredWidth: compactRoot.markSize
+                                Layout.preferredHeight: compactRoot.markSize
+                                color: Kirigami.Theme.neutralTextColor
+                                isMask: true
+                            }
                         }
-                        PlasmaComponents.Label {
-                            text: root.readingText(reading.modelData)
-                            font.bold: true
-                            font.features: ({ "tnum": 1 })
-                            Layout.alignment: Qt.AlignBaseline
-                        }
-                        // A session on pace to run out before its reset. Stale
-                        // data makes the pace doubtful, so stale wins.
-                        Kirigami.Icon {
-                            visible: reading.modelData.atRisk && !group.modelData.stale
-                            source: "chronometer"
-                            Layout.preferredWidth: compactRoot.markSize
-                            Layout.preferredHeight: compactRoot.markSize
-                            color: Kirigami.Theme.neutralTextColor
-                            isMask: true
+
+                        // Readings without a bar keep its space, so every
+                        // number in the panel stays on one line.
+                        Loader {
+                            active: root.panelStyle === "bars"
+                            visible: active
+                            opacity: reading.chartable ? 1 : 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 3
+                            sourceComponent: UsageBar {
+                                percent: reading.chartable ? reading.modelData.value : 0
+                                fillColor: root.barColor(reading.modelData.rawUsed)
+                                trackOpacity: 0.25
+                            }
                         }
                     }
                 }

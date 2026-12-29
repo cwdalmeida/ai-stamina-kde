@@ -301,6 +301,101 @@ function currencySymbol(code) {
     return symbol !== undefined ? symbol : upper + " "
 }
 
+// How the panel draws percentages; anything unknown is plain numbers, and so
+// are lines without a history to draw.
+const PANEL_STYLES = ["numbers", "bars", "rings", "lines"]
+
+function panelStyle(value, hasHistory) {
+    if (value === "lines" && !hasHistory)
+        return "numbers"
+    return PANEL_STYLES.indexOf(value) >= 0 ? value : "numbers"
+}
+
+// MARK: - Line chart
+
+// The helper keeps seven days.
+const MIN_HISTORY_MINUTES = 10
+const MAX_HISTORY_MINUTES = 7 * 24 * 60
+const DEFAULT_HISTORY_MINUTES = 24 * 60
+// Neighbors stay apart for color-blind readers in this order.
+const SERIES_LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
+const SERIES_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"]
+
+function historyMinutes(value) {
+    const minutes = Math.round(Number(value))
+    if (!(minutes > 0))
+        return DEFAULT_HISTORY_MINUTES
+    return Math.max(MIN_HISTORY_MINUTES, Math.min(MAX_HISTORY_MINUTES, minutes))
+}
+
+// The number typed in a field that shows "1,440 min", or the old value.
+function minutesFromText(text, fallback) {
+    const digits = String(text).replace(/[^0-9]/g, "")
+    return digits.length > 0 ? Number(digits) : fallback
+}
+
+// By the metric's place in the catalog, so a limit keeps its color when
+// another one appears or goes away.
+function seriesColor(index, dark) {
+    const colors = dark ? SERIES_DARK : SERIES_LIGHT
+    return colors[Math.max(index, 0) % colors.length]
+}
+
+function interpolated(before, after, ms) {
+    const from = before[0] * 1000
+    const to = after[0] * 1000
+    return to > from ? before[1] + (after[1] - before[1]) * (ms - from) / (to - from) : after[1]
+}
+
+// Readings ([seconds, used percent], oldest first) between two moments as
+// {x, y} from 0 to 1. A line already running at the start enters at the edge.
+function chartPoints(readings, startMs, endMs, usageMode) {
+    const result = []
+    const add = (ms, used) => result.push({
+        x: (ms - startMs) / (endMs - startMs),
+        y: Math.max(0, Math.min(1, displayedPercent(used, usageMode) / 100))
+    })
+    for (let index = 0; index < readings.length; index++) {
+        const ms = readings[index][0] * 1000
+        if (ms < startMs)
+            continue
+        if (ms > endMs)
+            break
+        if (result.length === 0 && index > 0 && ms > startMs)
+            add(startMs, interpolated(readings[index - 1], readings[index], startMs))
+        add(ms, readings[index][1])
+    }
+    return result
+}
+
+// The reading time closest to `ms` in any line between two moments, or -1.
+function nearestReading(lines, startMs, endMs, ms) {
+    let nearest = -1
+    for (const readings of lines) {
+        for (const reading of readings) {
+            const at = reading[0] * 1000
+            if (at >= startMs && at <= endMs
+                    && (nearest < 0 || Math.abs(at - ms) < Math.abs(nearest - ms)))
+                nearest = at
+        }
+    }
+    return nearest
+}
+
+// What a line shows at `ms`, or NaN outside its readings.
+function valueAt(readings, ms, usageMode) {
+    for (let index = 0; index < readings.length; index++) {
+        const at = readings[index][0] * 1000
+        if (at === ms)
+            return displayedPercent(readings[index][1], usageMode)
+        if (at > ms)
+            return index > 0
+                ? displayedPercent(interpolated(readings[index - 1], readings[index], ms), usageMode)
+                : NaN
+    }
+    return NaN
+}
+
 function severity(rawUsed) {
     if (rawUsed >= 85)
         return "critical"

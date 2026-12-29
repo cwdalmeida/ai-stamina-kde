@@ -60,7 +60,7 @@ ColumnLayout {
             return Kirigami.MessageType.Error
         }
         text: {
-            let message = section.provider.error_message || ""
+            let message = root.helperText(section.provider.error_message)
             if (section.provider.status === "stale")
                 message = i18nc("@info", "Showing the last reading. %1", message)
             if (section.provider.retry_at)
@@ -96,6 +96,16 @@ ColumnLayout {
                 Layout.fillHeight: true
                 Layout.preferredWidth: (section.availableWidth - Kirigami.Units.smallSpacing) / 2
             }
+        }
+    }
+
+    Loader {
+        Layout.fillWidth: true
+        active: root.usageHistory && section.windows.length > 0
+        visible: active
+        sourceComponent: HistoryChart {
+            providerId: section.providerId
+            windows: section.windows
         }
     }
 
