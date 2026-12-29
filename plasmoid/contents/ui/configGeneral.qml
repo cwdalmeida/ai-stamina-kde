@@ -28,8 +28,8 @@ KCM.ScrollViewKCM {
     property string cfg_panelStyleDefault: "numbers"
     property bool cfg_usageHistory: false
     property bool cfg_usageHistoryDefault: false
-    property int cfg_historyMinutes: 1440
-    property int cfg_historyMinutesDefault: 1440
+    property int cfg_historyMinutes: 10
+    property int cfg_historyMinutesDefault: 10
     property int cfg_refreshInterval: 300
     property int cfg_refreshIntervalDefault: 300
     property bool cfg_usageSharing: false
@@ -366,7 +366,7 @@ KCM.ScrollViewKCM {
                         enabled: page.cfg_usageHistory
                         from: Logic.MIN_HISTORY_MINUTES
                         to: Logic.MAX_HISTORY_MINUTES
-                        stepSize: 30
+                        stepSize: 10
                         editable: true
                         value: page.cfg_historyMinutes
                         textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))

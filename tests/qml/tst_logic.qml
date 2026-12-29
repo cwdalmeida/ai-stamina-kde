@@ -223,7 +223,7 @@ TestCase {
         compare(Logic.historyMinutes(90), 90)
         compare(Logic.historyMinutes(1), 10)
         compare(Logic.historyMinutes(999999), 7 * 24 * 60)
-        compare(Logic.historyMinutes(undefined), 1440)
+        compare(Logic.historyMinutes(undefined), 10)
         compare(Logic.minutesFromText("1.440 min", 5), 1440)
         compare(Logic.minutesFromText("min", 5), 5)
     }
@@ -237,7 +237,9 @@ TestCase {
         compare(Logic.chartPoints(readings, start, now, "remaining")[2], { x: 1, y: 0.8 })
         // A line that starts inside the period isn't stretched to its edge.
         compare(Logic.chartPoints(readings.slice(1), start, now, "used").length, 2)
-        compare(Logic.chartPoints([[at(-90), 5]], start, now, "used"), [])
+        // The last reading holds until the end, even from before the period.
+        compare(Logic.chartPoints([[at(-90), 5]], start, now, "used"), [{ x: 0, y: 0.05 }, { x: 1, y: 0.05 }])
+        compare(Logic.chartPoints([[at(-30), 5]], start, now, "used"), [{ x: 0.5, y: 0.05 }, { x: 1, y: 0.05 }])
         compare(Logic.chartPoints([], start, now, "used"), [])
     }
 

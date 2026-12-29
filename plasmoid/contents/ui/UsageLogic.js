@@ -316,7 +316,7 @@ function panelStyle(value, hasHistory) {
 // The helper keeps seven days.
 const MIN_HISTORY_MINUTES = 10
 const MAX_HISTORY_MINUTES = 7 * 24 * 60
-const DEFAULT_HISTORY_MINUTES = 24 * 60
+const DEFAULT_HISTORY_MINUTES = 10
 // Neighbors stay apart for color-blind readers in this order.
 const SERIES_LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
 const SERIES_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"]
@@ -348,22 +348,32 @@ function interpolated(before, after, ms) {
 }
 
 // Readings ([seconds, used percent], oldest first) between two moments as
-// {x, y} from 0 to 1. A line already running at the start enters at the edge.
+// {x, y} from 0 to 1. A line already running at the start enters at the edge,
+// and the last reading holds until the end, as the widget keeps showing it:
+// Claude is read every 15 minutes, which a shorter period would often miss.
 function chartPoints(readings, startMs, endMs, usageMode) {
     const result = []
+    let last = null
     const add = (ms, used) => result.push({
         x: (ms - startMs) / (endMs - startMs),
         y: Math.max(0, Math.min(1, displayedPercent(used, usageMode) / 100))
     })
     for (let index = 0; index < readings.length; index++) {
         const ms = readings[index][0] * 1000
-        if (ms < startMs)
-            continue
         if (ms > endMs)
             break
+        last = readings[index]
+        if (ms < startMs)
+            continue
         if (result.length === 0 && index > 0 && ms > startMs)
             add(startMs, interpolated(readings[index - 1], readings[index], startMs))
         add(ms, readings[index][1])
+    }
+    if (last !== null) {
+        if (result.length === 0)
+            add(startMs, last[1])
+        if (last[0] * 1000 < endMs)
+            add(endMs, last[1])
     }
     return result
 }

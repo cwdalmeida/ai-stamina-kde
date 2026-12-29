@@ -30,7 +30,7 @@
             <default>false</default>
         </entry>
         <entry name="historyMinutes" type="Int">
-            <default>1440</default>
+            <default>10</default>
         </entry>
         <entry name="refreshInterval" type="Int">
             <default>300</default>
