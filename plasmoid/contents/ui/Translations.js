@@ -86,6 +86,8 @@ const TEXTS = {
     "X axis:": "Eixo X:",
     "Names:": "Nomes:",
     "Show each tool's name beside its icon": "Mostrar o nome de cada ferramenta ao lado do ícone",
+    "Session:": "Sessão:",
+    "Show the time until the session resets, below the name": "Mostrar o tempo até a sessão renovar, abaixo do nome",
     "Icon position:": "Posição do ícone:",
     "Left of the chart": "À esquerda do gráfico",
     "Right of the chart": "À direita do gráfico",

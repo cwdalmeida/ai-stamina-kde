@@ -62,6 +62,7 @@ PlasmoidItem {
     )
     readonly property string iconPosition: Logic.iconPosition(Plasmoid.configuration.iconPosition)
     readonly property bool showNames: Plasmoid.configuration.showNames === true
+    readonly property bool showSessionReset: Plasmoid.configuration.showSessionReset === true
     readonly property int chartWidth: Logic.chartWidth(Plasmoid.configuration.chartWidth)
     readonly property int chartHeight: Logic.chartHeight(Plasmoid.configuration.chartHeight)
     readonly property string panelStyle: Logic.panelStyle(

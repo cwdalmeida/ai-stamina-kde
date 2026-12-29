@@ -111,18 +111,37 @@ MouseArea {
                         color: Kirigami.Theme.textColor
                     }
 
-                    // Beside a chart the name reads upwards, which saves most
-                    // of its width. A long one shrinks to the panel's height.
+                    // The name, and below it the time until the session resets.
+                    // Beside a chart they read upwards, which saves most of
+                    // their width. A long name shrinks to the panel's height.
                     Item {
                         id: name
                         readonly property bool upright: group.chartReading !== null && !group.stacked
                             && compactRoot.height >= Kirigami.Units.gridUnit * 3
                         readonly property real room: compactRoot.height - Kirigami.Units.smallSpacing
-                        visible: root.showNames
-                        // Measured apart from the label, whose own size depends on
-                        // the room it gets. Layouts round sizes, hence the slack.
-                        readonly property real textLength: Math.ceil(nameMetrics.advanceWidth) + 2
-                        readonly property real textHeight: Math.ceil(nameMetrics.height)
+                        readonly property string resetText: root.showSessionReset
+                            ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
+                        readonly property bool showsReset: name.resetText !== ""
+                        // Measured apart from the labels, whose own size depends on
+                        // the room they get. Layouts round sizes, hence the slack.
+                        readonly property real nameLength: root.showNames ? Math.ceil(nameMetrics.advanceWidth) + 2 : 0
+                        readonly property real nameHeight: root.showNames ? Math.ceil(nameMetrics.height) : 0
+                        readonly property real resetLength: name.showsReset ? Math.ceil(resetMetrics.advanceWidth) + 2 : 0
+                        readonly property real resetHeight: name.showsReset ? Math.ceil(resetMetrics.height) : 0
+                        // A thin panel has no height for two lines, and above or
+                        // below a chart they would take too much of it.
+                        readonly property bool oneLine: !compactRoot.vertical && !name.upright
+                            && root.showNames && name.showsReset
+                            && (group.stacked && group.chartReading !== null
+                                ? compactRoot.height < Kirigami.Units.gridUnit * 4
+                                : compactRoot.height < name.nameHeight + name.resetHeight)
+                        readonly property real textLength: name.oneLine
+                            ? name.nameLength + Kirigami.Units.smallSpacing + name.resetLength
+                            : Math.max(name.nameLength, name.resetLength)
+                        readonly property real textHeight: name.oneLine
+                            ? Math.max(name.nameHeight, name.resetHeight)
+                            : name.nameHeight + name.resetHeight
+                        visible: root.showNames || name.showsReset
                         implicitWidth: name.upright ? name.textHeight : name.textLength
                         implicitHeight: name.upright ? Math.min(name.textLength, name.room) : name.textHeight
                         Layout.fillWidth: !name.upright
@@ -133,18 +152,51 @@ MouseArea {
                             text: nameLabel.text
                             font: Kirigami.Theme.defaultFont
                         }
-                        PlasmaComponents.Label {
-                            id: nameLabel
+                        TextMetrics {
+                            id: resetMetrics
+                            text: name.resetText
+                            font: Kirigami.Theme.smallFont
+                        }
+                        Item {
+                            id: lines
                             anchors.centerIn: parent
                             width: name.upright ? parent.height : parent.width
+                            height: name.textHeight
                             rotation: name.upright ? -90 : 0
-                            text: group.modelData.descriptor.display_name
-                            textFormat: Text.PlainText
-                            // Qt would shorten the name rather than shrink it.
-                            elide: name.upright ? Text.ElideNone : Text.ElideRight
-                            font: Kirigami.Theme.defaultFont
-                            fontSizeMode: name.upright ? Text.HorizontalFit : Text.FixedSize
-                            minimumPointSize: 5
+
+                            PlasmaComponents.Label {
+                                id: nameLabel
+                                visible: root.showNames
+                                width: name.oneLine
+                                    ? lines.width - name.resetLength - Kirigami.Units.smallSpacing : lines.width
+                                height: name.oneLine ? lines.height : name.nameHeight
+                                horizontalAlignment: name.upright ? Text.AlignHCenter : Text.AlignLeft
+                                verticalAlignment: Text.AlignVCenter
+                                text: group.modelData.descriptor.display_name
+                                textFormat: Text.PlainText
+                                // Qt would shorten the name rather than shrink it.
+                                elide: name.upright ? Text.ElideNone : Text.ElideRight
+                                font: Kirigami.Theme.defaultFont
+                                fontSizeMode: name.upright ? Text.HorizontalFit : Text.FixedSize
+                                minimumPointSize: 5
+                            }
+                            PlasmaComponents.Label {
+                                visible: name.showsReset
+                                x: name.oneLine ? lines.width - name.resetLength : 0
+                                y: name.oneLine ? 0 : name.nameHeight
+                                width: name.oneLine ? name.resetLength : lines.width
+                                height: name.oneLine ? lines.height : name.resetHeight
+                                horizontalAlignment: name.upright ? Text.AlignHCenter : Text.AlignLeft
+                                verticalAlignment: Text.AlignVCenter
+                                text: name.resetText
+                                textFormat: Text.PlainText
+                                font: Kirigami.Theme.smallFont
+                                fontSizeMode: name.upright ? Text.HorizontalFit : Text.FixedSize
+                                minimumPointSize: 5
+                                // "3h…" would mislead: without room for all of it,
+                                // as in a narrow vertical panel, it stays hidden.
+                                opacity: name.upright || width >= Math.floor(resetMetrics.advanceWidth) ? 0.75 : 0
+                            }
                         }
                     }
 

@@ -226,6 +226,13 @@ function windowFor(provider, metricId) {
     return null
 }
 
+// When the current session resets, or NaN without one still running.
+function sessionResetAt(provider, nowMs) {
+    const window = windowFor(provider, "session")
+    const resetAt = window ? Date.parse(window.resets_at) : NaN
+    return resetAt > nowMs ? resetAt : NaN
+}
+
 // A session that runs out before its reset at its pace when it was read.
 function isAtRisk(window, nowMs) {
     if (!window || !window.exhausts_at || !window.resets_at)

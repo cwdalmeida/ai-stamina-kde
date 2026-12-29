@@ -37,6 +37,8 @@ KCM.ScrollViewKCM {
     property string cfg_iconPositionDefault: "left"
     property bool cfg_showNames: false
     property bool cfg_showNamesDefault: false
+    property bool cfg_showSessionReset: false
+    property bool cfg_showSessionResetDefault: false
     property int cfg_chartWidth: 100
     property int cfg_chartWidthDefault: 100
     property int cfg_chartHeight: 90
@@ -331,6 +333,16 @@ KCM.ScrollViewKCM {
         header: Item {
             width: providerList.width
             implicitHeight: headerColumn.implicitHeight
+            // It grows while the page is first laid out, which would leave the
+            // page opened a little below its top.
+            onHeightChanged: if (opening.running) Qt.callLater(providerList.positionViewAtBeginning)
+
+            Timer {
+                id: opening
+                interval: 500
+                running: true
+                onTriggered: providerList.positionViewAtBeginning()
+            }
 
             ColumnLayout {
                 id: headerColumn
@@ -382,6 +394,13 @@ KCM.ScrollViewKCM {
                         text: i18n("Show each tool's name beside its icon")
                         checked: page.cfg_showNames
                         onToggled: page.cfg_showNames = checked
+                    }
+
+                    QQC2.CheckBox {
+                        Kirigami.FormData.label: i18n("Session:")
+                        text: i18n("Show the time until the session resets, below the name")
+                        checked: page.cfg_showSessionReset
+                        onToggled: page.cfg_showSessionReset = checked
                     }
 
                     QQC2.ComboBox {

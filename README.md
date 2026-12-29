@@ -69,7 +69,8 @@ visible and says what to do.
   panel, set its width in pixels and its height as a share of the panel's.
   **Chart** shows it alone with the tool's icon, which can go on any side of
   it. Tool names can be shown beside the icons too, and read upwards beside a
-  chart to save width.
+  chart to save width. The time until each tool's session resets can go below
+  its name.
 - **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
   over time in the popup. Set the time span in minutes, from 2 to 10,080
   (seven days), in Settings or right in the popup; it starts at 10. It's off until you turn it
