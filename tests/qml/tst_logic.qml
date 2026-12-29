@@ -280,6 +280,13 @@ TestCase {
         compare(Logic.chartWidth(undefined), 100)
     }
 
+    function test_unknownIconPositionsFallBackToTheLeft() {
+        for (const position of ["left", "right", "top", "bottom"])
+            compare(Logic.iconPosition(position), position)
+        compare(Logic.iconPosition("center"), "left")
+        compare(Logic.iconPosition(undefined), "left")
+    }
+
     function test_blueIsRecognized() {
         verify(Logic.isBlue(Qt.color("#3daee9")))
         verify(Logic.isBlue(Qt.color("#257de0")))

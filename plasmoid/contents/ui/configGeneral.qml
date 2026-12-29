@@ -33,6 +33,10 @@ KCM.ScrollViewKCM {
     property int cfg_historyMinutesDefault: 10
     property int cfg_panelMinutes: 300
     property int cfg_panelMinutesDefault: 300
+    property string cfg_iconPosition: "left"
+    property string cfg_iconPositionDefault: "left"
+    property bool cfg_showNames: false
+    property bool cfg_showNamesDefault: false
     property int cfg_chartWidth: 100
     property int cfg_chartWidthDefault: 100
     property int cfg_chartHeight: 90
@@ -88,6 +92,12 @@ KCM.ScrollViewKCM {
         { value: "rings", text: i18n("Numbers and rings") },
         { value: "lines", text: i18n("Numbers, bars, and chart") },
         { value: "chart", text: i18n("Chart") }
+    ]
+    readonly property var iconPositionChoices: [
+        { value: "left", text: i18n("Left of the chart") },
+        { value: "right", text: i18n("Right of the chart") },
+        { value: "top", text: i18n("Above the chart") },
+        { value: "bottom", text: i18n("Below the chart") }
     ]
 
     // These stand in for KDE's functions of the same names here and in every
@@ -365,6 +375,24 @@ KCM.ScrollViewKCM {
                                 page.cfg_usageHistory = true
                             page.cfg_panelStyle = currentValue
                         }
+                    }
+
+                    QQC2.CheckBox {
+                        Kirigami.FormData.label: i18n("Names:")
+                        text: i18n("Show each tool's name beside its icon")
+                        checked: page.cfg_showNames
+                        onToggled: page.cfg_showNames = checked
+                    }
+
+                    QQC2.ComboBox {
+                        Kirigami.FormData.label: i18n("Icon position:")
+                        visible: page.cfg_usageHistory && Logic.hasPanelChart(page.cfg_panelStyle)
+                        textRole: "text"
+                        valueRole: "value"
+                        model: page.iconPositionChoices
+                        currentIndex: page.iconPositionChoices.findIndex(
+                            choice => choice.value === Logic.iconPosition(page.cfg_iconPosition))
+                        onActivated: page.cfg_iconPosition = currentValue
                     }
 
                     QQC2.SpinBox {

@@ -35,6 +35,12 @@
         <entry name="panelMinutes" type="Int">
             <default>300</default>
         </entry>
+        <entry name="iconPosition" type="String">
+            <default>left</default>
+        </entry>
+        <entry name="showNames" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="chartWidth" type="Int">
             <default>100</default>
         </entry>

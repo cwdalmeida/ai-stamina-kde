@@ -79,20 +79,45 @@ MouseArea {
                     : null
                 // Tools without a percentage to chart keep their numbers.
                 readonly property bool chartOnly: root.panelStyle === "chart" && group.chartReading !== null
-                columns: compactRoot.vertical ? 1 : 2
+                // A vertical panel has no room beside a chart, so left and right
+                // become above and below.
+                readonly property bool stacked: compactRoot.vertical
+                    || root.iconPosition === "top" || root.iconPosition === "bottom"
+                readonly property bool chartFirst: group.chartReading !== null
+                    && (root.iconPosition === "right" || root.iconPosition === "bottom")
+                // Above or below a chart, a smaller icon leaves it more height.
+                readonly property int iconSize: group.stacked && !compactRoot.vertical && group.chartReading !== null
+                    ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
+                columns: 2
                 columnSpacing: group.chartOnly ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
-                rowSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing / 2
 
                 RowLayout {
+                    id: heading
+                    Layout.row: group.stacked && group.chartFirst ? 1 : 0
+                    Layout.column: !group.stacked && group.chartFirst ? 1 : 0
+                    Layout.alignment: Qt.AlignCenter
+                    Layout.fillWidth: false
+                    Layout.maximumWidth: compactRoot.vertical
+                        ? compactRoot.width - Kirigami.Units.smallSpacing * 2 : Number.POSITIVE_INFINITY
                     spacing: Kirigami.Units.smallSpacing / 2
 
                     Kirigami.Icon {
                         source: root.providerIconSource(group.modelData.provider_id)
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredWidth: group.iconSize
+                        Layout.preferredHeight: group.iconSize
                         Layout.rightMargin: Kirigami.Units.smallSpacing / 2
                         isMask: true
                         color: Kirigami.Theme.textColor
+                    }
+
+                    PlasmaComponents.Label {
+                        visible: root.showNames
+                        text: group.modelData.descriptor.display_name
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        Layout.rightMargin: group.chartOnly ? 0 : Kirigami.Units.smallSpacing
                     }
 
                     PlasmaComponents.Label {
@@ -184,8 +209,14 @@ MouseArea {
                 Loader {
                     active: group.chartReading !== null
                     visible: active
+                    Layout.row: group.stacked && !group.chartFirst ? 1 : 0
+                    Layout.column: !group.stacked && !group.chartFirst ? 1 : 0
+                    Layout.alignment: Qt.AlignCenter
                     Layout.preferredWidth: compactRoot.chartWidth
-                    Layout.preferredHeight: compactRoot.chartHeight
+                    // With a heading above or below, both share the chosen height.
+                    Layout.preferredHeight: group.stacked && !compactRoot.vertical
+                        ? Math.max(1, compactRoot.chartHeight - heading.implicitHeight - group.rowSpacing)
+                        : compactRoot.chartHeight
                     sourceComponent: Item {
                         id: layers
                         readonly property var readings:

@@ -335,6 +335,13 @@ function historyMinutes(value, fallback) {
     return Math.max(MIN_HISTORY_MINUTES, Math.min(MAX_HISTORY_MINUTES, minutes))
 }
 
+// Where a tool's icon goes around its panel chart.
+const ICON_POSITIONS = ["left", "right", "top", "bottom"]
+
+function iconPosition(value) {
+    return ICON_POSITIONS.indexOf(value) >= 0 ? value : "left"
+}
+
 // The panel chart's share of the panel's height, in percent.
 const MIN_CHART_HEIGHT = 20
 const DEFAULT_CHART_HEIGHT = 90
