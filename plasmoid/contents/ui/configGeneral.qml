@@ -366,7 +366,7 @@ KCM.ScrollViewKCM {
                         enabled: page.cfg_usageHistory
                         from: Logic.MIN_HISTORY_MINUTES
                         to: Logic.MAX_HISTORY_MINUTES
-                        stepSize: 10
+                        stepSize: value < 10 ? 1 : 10
                         editable: true
                         value: page.cfg_historyMinutes
                         textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))

@@ -221,7 +221,8 @@ TestCase {
 
     function test_historyMinutesStayInRange() {
         compare(Logic.historyMinutes(90), 90)
-        compare(Logic.historyMinutes(1), 10)
+        compare(Logic.historyMinutes(2), 2)
+        compare(Logic.historyMinutes(1), 2)
         compare(Logic.historyMinutes(999999), 7 * 24 * 60)
         compare(Logic.historyMinutes(undefined), 10)
         compare(Logic.minutesFromText("1.440 min", 5), 1440)

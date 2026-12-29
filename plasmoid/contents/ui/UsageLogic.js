@@ -314,7 +314,7 @@ function panelStyle(value, hasHistory) {
 // MARK: - Line chart
 
 // The helper keeps seven days.
-const MIN_HISTORY_MINUTES = 10
+const MIN_HISTORY_MINUTES = 2
 const MAX_HISTORY_MINUTES = 7 * 24 * 60
 const DEFAULT_HISTORY_MINUTES = 10
 // Neighbors stay apart for color-blind readers in this order.

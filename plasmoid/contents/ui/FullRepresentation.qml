@@ -179,7 +179,7 @@ PlasmaExtras.Representation {
                     PlasmaComponents.SpinBox {
                         from: Logic.MIN_HISTORY_MINUTES
                         to: Logic.MAX_HISTORY_MINUTES
-                        stepSize: 10
+                        stepSize: value < 10 ? 1 : 10
                         editable: true
                         value: root.historyMinutes
                         textFromValue: value => root.minutesText(value)

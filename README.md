@@ -61,8 +61,8 @@ visible and says what to do.
   orange and red as in the popup. Money, credits, and reset counts stay
   numbers.
 - **Line chart.** Turn on **Line chart** in Settings to see each tool's limits
-  over time in the popup. Set the time span in minutes, from 10 (the default)
-  to 10,080 (seven days), in Settings or right in the popup. It's off until you turn it
+  over time in the popup. Set the time span in minutes, from 2 to 10,080
+  (seven days), in Settings or right in the popup; it starts at 10. It's off until you turn it
   on, because it keeps a history on disk; turning it off deletes it.
 - **Calm about failures.** A temporary error or a rate limit keeps the last
   reading visible and marks it. Rate-limit waits honor `Retry-After` for at
