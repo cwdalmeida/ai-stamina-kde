@@ -215,6 +215,10 @@ TestCase {
         compare(Logic.panelStyle("rings"), "rings")
         compare(Logic.panelStyle("lines", true), "lines")
         compare(Logic.panelStyle("lines", false), "numbers")
+        compare(Logic.panelStyle("chart", true), "chart")
+        compare(Logic.panelStyle("chart", false), "numbers")
+        verify(Logic.hasPanelChart("chart") && Logic.hasPanelChart("lines"))
+        verify(!Logic.hasPanelChart("bars"))
         compare(Logic.panelStyle("pie"), "numbers")
         compare(Logic.panelStyle(undefined), "numbers")
     }

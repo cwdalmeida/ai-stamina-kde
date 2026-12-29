@@ -65,7 +65,7 @@ KCM.ScrollViewKCM {
     property string updateMessage: ""
     property bool checkingUpdate: false
     // In a vertical panel the chart takes the size the panel leaves it.
-    readonly property bool sizesChart: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+    readonly property bool sizesChart: page.cfg_usageHistory && Logic.hasPanelChart(page.cfg_panelStyle)
         && Plasmoid.formFactor !== PlasmaCore.Types.Vertical
     // The form lays descriptions out on one line unless they are told to wrap.
     readonly property real textWidth: Math.min(page.width * 0.75, Kirigami.Units.gridUnit * 32)
@@ -86,7 +86,8 @@ KCM.ScrollViewKCM {
         { value: "numbers", text: i18n("Numbers") },
         { value: "bars", text: i18n("Numbers and bars") },
         { value: "rings", text: i18n("Numbers and rings") },
-        { value: "lines", text: i18n("Numbers, bars, and chart") }
+        { value: "lines", text: i18n("Numbers, bars, and chart") },
+        { value: "chart", text: i18n("Chart") }
     ]
 
     // These stand in for KDE's functions of the same names here and in every
@@ -360,7 +361,7 @@ KCM.ScrollViewKCM {
                             choice => choice.value === Logic.panelStyle(page.cfg_panelStyle, page.cfg_usageHistory))
                         onActivated: {
                             // The chart needs the history.
-                            if (currentValue === "lines")
+                            if (Logic.hasPanelChart(currentValue))
                                 page.cfg_usageHistory = true
                             page.cfg_panelStyle = currentValue
                         }
@@ -368,7 +369,7 @@ KCM.ScrollViewKCM {
 
                     QQC2.SpinBox {
                         Kirigami.FormData.label: i18nc("@label:spinbox time span of the panel chart", "Panel chart:")
-                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+                        visible: page.cfg_usageHistory && Logic.hasPanelChart(page.cfg_panelStyle)
                         from: Logic.MIN_HISTORY_MINUTES
                         to: Logic.MAX_HISTORY_MINUTES
                         stepSize: value < 10 ? 1 : 10
@@ -382,7 +383,7 @@ KCM.ScrollViewKCM {
                     QQC2.Label {
                         Layout.fillWidth: true
                         Layout.maximumWidth: page.textWidth
-                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+                        visible: page.cfg_usageHistory && Logic.hasPanelChart(page.cfg_panelStyle)
                         text: i18n("Peaks show when a limit was being used; the busiest moment fills the height. The blue layer shows how much is left or used, from 0 to 100%.")
                         wrapMode: Text.WordWrap
                         opacity: 0.7

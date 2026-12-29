@@ -74,11 +74,13 @@ MouseArea {
                 required property var modelData
                 readonly property bool showsLabels: group.modelData.readings.length > 1
                 // One chart per tool keeps the panel short: its first percentage.
-                readonly property var chartReading: root.panelStyle === "lines"
+                readonly property var chartReading: Logic.hasPanelChart(root.panelStyle)
                     ? group.modelData.readings.find(item => item.type === "percentage") || null
                     : null
+                // Tools without a percentage to chart keep their numbers.
+                readonly property bool chartOnly: root.panelStyle === "chart" && group.chartReading !== null
                 columns: compactRoot.vertical ? 1 : 2
-                columnSpacing: Kirigami.Units.largeSpacing
+                columnSpacing: group.chartOnly ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
 
                 RowLayout {
@@ -109,6 +111,7 @@ MouseArea {
                             required property int index
                             // Money, credits, and reset counts have no share to draw.
                             readonly property bool chartable: reading.modelData.type === "percentage"
+                            visible: !group.chartOnly
                             spacing: 1
                             Layout.leftMargin: reading.index > 0 ? Kirigami.Units.smallSpacing : 0
 

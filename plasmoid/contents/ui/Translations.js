@@ -59,6 +59,7 @@ const TEXTS = {
     "Numbers and bars": "Números e barras",
     "Numbers and rings": "Números e anéis",
     "Numbers, bars, and chart": "Números, barras e gráfico",
+    "Chart": "Gráfico",
     "Off": "Desativado",
     "Checking…": "Verificando…",
     "No key found": "Nenhuma chave encontrada",

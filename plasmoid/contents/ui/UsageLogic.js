@@ -302,11 +302,16 @@ function currencySymbol(code) {
 }
 
 // How the panel draws percentages; anything unknown is plain numbers, and so
-// are lines without a history to draw.
-const PANEL_STYLES = ["numbers", "bars", "rings", "lines"]
+// are charts without a history to draw.
+const PANEL_STYLES = ["numbers", "bars", "rings", "lines", "chart"]
+
+// Whether a style draws the usage chart: beside the number, or alone.
+function hasPanelChart(style) {
+    return style === "lines" || style === "chart"
+}
 
 function panelStyle(value, hasHistory) {
-    if (value === "lines" && !hasHistory)
+    if (hasPanelChart(value) && !hasHistory)
         return "numbers"
     return PANEL_STYLES.indexOf(value) >= 0 ? value : "numbers"
 }
