@@ -35,6 +35,9 @@
         <entry name="panelMinutes" type="Int">
             <default>300</default>
         </entry>
+        <entry name="chartHeight" type="Int">
+            <default>90</default>
+        </entry>
         <entry name="refreshInterval" type="Int">
             <default>300</default>
         </entry>

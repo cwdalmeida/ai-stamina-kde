@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
 import "ProviderCatalog.js" as Catalog
@@ -32,6 +33,8 @@ KCM.ScrollViewKCM {
     property int cfg_historyMinutesDefault: 10
     property int cfg_panelMinutes: 300
     property int cfg_panelMinutesDefault: 300
+    property int cfg_chartHeight: 90
+    property int cfg_chartHeightDefault: 90
     property int cfg_refreshInterval: 300
     property int cfg_refreshIntervalDefault: 300
     property bool cfg_usageSharing: false
@@ -59,6 +62,8 @@ KCM.ScrollViewKCM {
     property var updateInfo: null
     property string updateMessage: ""
     property bool checkingUpdate: false
+    // The form lays descriptions out on one line unless they are told to wrap.
+    readonly property real textWidth: Math.min(page.width * 0.75, Kirigami.Units.gridUnit * 32)
     readonly property var languageChoices: [
         { value: "auto", text: i18n("Automatic") },
         { value: "en", text: "English" },
@@ -365,16 +370,32 @@ KCM.ScrollViewKCM {
                         editable: true
                         value: page.cfg_panelMinutes
                         textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))
-                        valueFromText: text => Logic.minutesFromText(text, page.cfg_panelMinutes)
+                        valueFromText: text => Logic.numberFromText(text, page.cfg_panelMinutes)
                         onValueModified: page.cfg_panelMinutes = value
                     }
 
                     QQC2.Label {
                         Layout.fillWidth: true
+                        Layout.maximumWidth: page.textWidth
                         visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
                         text: i18n("Peaks show when a limit was being used; the busiest moment fills the height. The blue layer shows how much is left or used, from 0 to 100%.")
                         wrapMode: Text.WordWrap
                         opacity: 0.7
+                    }
+
+                    QQC2.SpinBox {
+                        Kirigami.FormData.label: i18nc("@label:spinbox share of the panel's height", "Chart height:")
+                        // A vertical panel has no height to share out.
+                        visible: page.cfg_usageHistory && page.cfg_panelStyle === "lines"
+                            && Plasmoid.formFactor !== PlasmaCore.Types.Vertical
+                        from: Logic.MIN_CHART_HEIGHT
+                        to: 100
+                        stepSize: 5
+                        editable: true
+                        value: page.cfg_chartHeight
+                        textFromValue: value => i18nc("@label share of the panel's height", "%1% of the panel", value)
+                        valueFromText: text => Logic.numberFromText(text, page.cfg_chartHeight)
+                        onValueModified: page.cfg_chartHeight = value
                     }
 
                     QQC2.CheckBox {
@@ -393,12 +414,13 @@ KCM.ScrollViewKCM {
                         editable: true
                         value: page.cfg_historyMinutes
                         textFromValue: value => i18nc("@label minutes", "%1 min", Number(value).toLocaleString(Qt.locale(), "f", 0))
-                        valueFromText: text => Logic.minutesFromText(text, page.cfg_historyMinutes)
+                        valueFromText: text => Logic.numberFromText(text, page.cfg_historyMinutes)
                         onValueModified: page.cfg_historyMinutes = value
                     }
 
                     QQC2.Label {
                         Layout.fillWidth: true
+                        Layout.maximumWidth: page.textWidth
                         text: i18n("Saves the percentages of the last 7 days on this computer. Turning it off deletes them.")
                         wrapMode: Text.WordWrap
                         opacity: 0.7
@@ -422,6 +444,7 @@ KCM.ScrollViewKCM {
 
                     QQC2.Label {
                         Layout.fillWidth: true
+                        Layout.maximumWidth: page.textWidth
                         text: i18n("Saves your limits to ~/.local/state/ai-usage/usage.json after every refresh, so terminals and other apps can show them. It never holds a sign-in token.")
                         wrapMode: Text.WordWrap
                         opacity: 0.7

@@ -83,6 +83,8 @@ const TEXTS = {
     "Keep a history and chart it in the popup": "Guardar um histórico e mostrá-lo na janela do widget",
     "X axis:": "Eixo X:",
     "Panel chart:": "Gráfico do painel:",
+    "Chart height:": "Altura do gráfico:",
+    "%1% of the panel": "%1% do painel",
     "Peaks show when a limit was being used; the busiest moment fills the height. The blue layer shows how much is left or used, from 0 to 100%.": "Os picos mostram quando o limite estava sendo usado; o momento de maior uso ocupa toda a altura. A camada azul mostra quanto resta ou quanto foi usado, de 0 a 100%.",
     "%1 min": "%1 min",
     "Saves the percentages of the last 7 days on this computer. Turning it off deletes them.": "Salva os percentuais dos últimos 7 dias neste computador. Desativar apaga esses dados.",

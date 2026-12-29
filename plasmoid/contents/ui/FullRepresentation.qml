@@ -183,7 +183,7 @@ PlasmaExtras.Representation {
                         editable: true
                         value: root.historyMinutes
                         textFromValue: value => root.minutesText(value)
-                        valueFromText: text => Logic.minutesFromText(text, root.historyMinutes)
+                        valueFromText: text => Logic.numberFromText(text, root.historyMinutes)
                         onValueModified: Plasmoid.configuration.historyMinutes = value
                     }
                 }

@@ -13,16 +13,20 @@ MouseArea {
     readonly property int markSize: Kirigami.Units.iconSizes.small
     readonly property bool darkSurface: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor)
         === Kirigami.ColorUtils.Dark
-    // Charts use the panel's thickness: its height, or its width when vertical.
+    // Charts use the panel's thickness: a share of its height, or its width when
+    // vertical.
     readonly property real chartWidth: vertical
         ? Math.max(Kirigami.Units.gridUnit * 2, Math.min(width - Kirigami.Units.smallSpacing * 2, Kirigami.Units.gridUnit * 6))
         : Kirigami.Units.gridUnit * 5.5
     readonly property real chartHeight: vertical
         ? Kirigami.Units.iconSizes.smallMedium
-        : Math.max(Kirigami.Units.iconSizes.small, Math.min(height - Kirigami.Units.smallSpacing * 2, Kirigami.Units.gridUnit * 2.5))
+        : Math.round(height * root.chartHeight / 100)
 
     implicitWidth: content.implicitWidth + Kirigami.Units.smallSpacing * 2
-    implicitHeight: content.implicitHeight + Kirigami.Units.smallSpacing
+    // A chart follows this item's height in a horizontal panel, so it must not
+    // set it too.
+    implicitHeight: (vertical ? content.implicitHeight : Math.min(content.implicitHeight, Kirigami.Units.gridUnit * 2))
+        + Kirigami.Units.smallSpacing
     Layout.minimumWidth: vertical ? -1 : implicitWidth
     Layout.preferredWidth: implicitWidth
     Layout.maximumWidth: vertical ? Number.POSITIVE_INFINITY : implicitWidth

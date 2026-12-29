@@ -330,8 +330,17 @@ function historyMinutes(value, fallback) {
     return Math.max(MIN_HISTORY_MINUTES, Math.min(MAX_HISTORY_MINUTES, minutes))
 }
 
+// The panel chart's share of the panel's height, in percent.
+const MIN_CHART_HEIGHT = 20
+const DEFAULT_CHART_HEIGHT = 90
+
+function chartHeight(value) {
+    const percent = Math.round(Number(value))
+    return percent > 0 ? Math.max(MIN_CHART_HEIGHT, Math.min(100, percent)) : DEFAULT_CHART_HEIGHT
+}
+
 // The number typed in a field that shows "1,440 min", or the old value.
-function minutesFromText(text, fallback) {
+function numberFromText(text, fallback) {
     const digits = String(text).replace(/[^0-9]/g, "")
     return digits.length > 0 ? Number(digits) : fallback
 }

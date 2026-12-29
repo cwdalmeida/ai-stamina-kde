@@ -225,8 +225,8 @@ TestCase {
         compare(Logic.historyMinutes(1), 2)
         compare(Logic.historyMinutes(999999), 7 * 24 * 60)
         compare(Logic.historyMinutes(undefined), 10)
-        compare(Logic.minutesFromText("1.440 min", 5), 1440)
-        compare(Logic.minutesFromText("min", 5), 5)
+        compare(Logic.numberFromText("1.440 min", 5), 1440)
+        compare(Logic.numberFromText("min", 5), 5)
     }
 
     function test_chartPointsFitTheChosenPeriod() {
@@ -259,6 +259,14 @@ TestCase {
         compare(Logic.consumptionPoints([], now, 60, 6), [])
         compare(Logic.consumptionPoints([[at(-5), 40]], now, 60, 3).map(point => point.x), [0, 0.5, 1])
         compare(Logic.historyMinutes(undefined, 300), 300)
+    }
+
+    function test_chartHeightStaysInRange() {
+        compare(Logic.chartHeight(75), 75)
+        compare(Logic.chartHeight(5), 20)
+        compare(Logic.chartHeight(400), 100)
+        compare(Logic.chartHeight(undefined), 90)
+        compare(Logic.numberFromText("85% do painel", 90), 85)
     }
 
     function test_blueIsRecognized() {

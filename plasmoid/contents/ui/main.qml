@@ -60,6 +60,7 @@ PlasmoidItem {
     readonly property int panelMinutes: Logic.historyMinutes(
         Plasmoid.configuration.panelMinutes, Logic.DEFAULT_PANEL_MINUTES
     )
+    readonly property int chartHeight: Logic.chartHeight(Plasmoid.configuration.chartHeight)
     readonly property string panelStyle: Logic.panelStyle(
         Plasmoid.configuration.panelStyle, root.usageHistory
     )
@@ -629,6 +630,8 @@ PlasmoidItem {
     }
 
     Plasmoid.icon: "speedometer"
+    // Without the panel's own margins, a chart can use its whole height.
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.busy: !root.hasData && root.lastError === ""
     toolTipMainText: i18n("AI Usage")
     toolTipSubText: {
