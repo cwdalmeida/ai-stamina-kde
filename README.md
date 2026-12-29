@@ -11,7 +11,7 @@
 
 <br>
 
-<img src="docs/preview.png" alt="The widget open above its panel item in a dark KDE Plasma session. Claude Code has 42% of its session left and is on pace to run out in 2h 2m, 64% of its weekly limit, extra usage, and two banked resets. Codex, Cursor, and Antigravity follow." width="1100">
+<img src="docs/preview.png" alt="AI Stamina open above its panel item in a dark KDE Plasma session. Claude Code has 42% of its session left and is on pace to run out in 2h 2m, 64% of its weekly limit, extra usage, and two banked resets. Codex, Cursor, and Antigravity follow." width="1100">
 
 </div>
 
@@ -83,7 +83,7 @@ visible and says what to do.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
-<img src="docs/settings.png" alt="The widget's settings in a dark KDE Plasma session: display and refresh options, then a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
+<img src="docs/settings.png" alt="AI Stamina for KDE settings in a dark KDE Plasma session: language, display, chart, refresh, and sharing options, then a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
 
 Fresh installs track every tool, show Claude Code and Codex in the panel with
 their weekly limits, display what is left, and refresh every five minutes.
