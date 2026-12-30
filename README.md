@@ -86,7 +86,7 @@ visible and says what to do.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
-<img src="docs/settings.png" alt="AI Stamina for KDE settings in a dark KDE Plasma session: language, display, chart, refresh, and sharing options, then a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
+<img src="docs/settings.png" alt="AI Stamina for KDE settings in a dark KDE Plasma session, with General, Panel, Line Chart, and Tools tabs. Tools is open: a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
 
 Fresh installs track every tool, show Claude Code and Codex in the panel with
 their weekly limits, display what is left, and refresh every five minutes.
