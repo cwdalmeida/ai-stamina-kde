@@ -90,7 +90,8 @@ def test_detects_executable_from_login_shell_path(tmp_path):
 
     environment = LoginShellEnvironment(
         environ={
-            "PATH": "/usr/bin",
+            # Not a real directory: the computer's own tools must not count.
+            "PATH": str(tmp_path / "process-bin"),
             "SHELL": "/bin/sh",
             "HOME": str(tmp_path),
         },
