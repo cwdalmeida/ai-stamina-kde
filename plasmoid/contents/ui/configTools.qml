@@ -327,6 +327,14 @@ KCM.ScrollViewKCM {
                             QQC2.ToolTip.text: i18n("Drag to reorder")
                             QQC2.ToolTip.visible: dragHover.hovered && !dragActive
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            Accessible.name: i18n("Drag to reorder")
+                            // Recent Kirigami makes the handle a button with a
+                            // text, which styles other than Breeze paint behind
+                            // the icon. Older versions have no text to clear.
+                            Component.onCompleted: {
+                                if ("text" in dragHandle)
+                                    dragHandle.text = ""
+                            }
 
                             HoverHandler {
                                 id: dragHover
