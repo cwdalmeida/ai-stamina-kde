@@ -68,5 +68,5 @@ user's own processes through `/proc` to find that tool's loopback port and
 CSRF token, and sends the request to `127.0.0.1` only. Nothing read from other
 processes is printed or stored.
 
-The optional update check contacts GitHub's public Releases API without
-credentials. No analytics or telemetry are collected.
+Once a day, and when you press **Check for Updates**, the widget contacts
+GitHub's public Releases API without credentials. No analytics or telemetry are collected.
