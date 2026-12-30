@@ -69,3 +69,18 @@ def test_http_post_json_sends_compact_json(monkeypatch):
     http.http_post_json("https://example.com/token", {"a": "b"}, {})
     assert captured["data"] == b'{"a":"b"}'
     assert captured["ctype"] == "application/json"
+
+
+def test_requests_never_use_the_python_default_user_agent(monkeypatch):
+    # Anthropic's token endpoint answers "Python-urllib/3.x" with a 403.
+    agents = []
+
+    def fake_urlopen(req, timeout=15.0):
+        agents.append(req.get_header("User-agent"))
+        return _FakeResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    http.http_post_json("https://example.com/token", {}, {"Accept": "application/json"})
+    http.http_get("https://example.com/usage", {"user-agent": "custom/1"})
+    assert agents == [http.DEFAULT_USER_AGENT, "custom/1"]
+    assert http.DEFAULT_USER_AGENT.startswith("ai-stamina-kde/")

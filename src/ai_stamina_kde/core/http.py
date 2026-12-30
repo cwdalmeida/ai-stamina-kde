@@ -7,6 +7,14 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
+from .. import __version__
+
+
+# Sent when a caller names no client of its own. Anthropic's token endpoint
+# refuses urllib's default ("Python-urllib/3.x") with a 403 before reading the
+# request, so a login could never be renewed with it.
+DEFAULT_USER_AGENT = f"ai-stamina-kde/{__version__}"
+
 
 @dataclass
 class HttpResponse:
@@ -35,7 +43,10 @@ def http_request(
     body: bytes | None = None,
     timeout: float = 15.0,
 ) -> HttpResponse:
-    req = urllib.request.Request(url, data=body, headers=dict(headers), method=method)
+    request_headers = dict(headers)
+    if not any(name.lower() == "user-agent" for name in request_headers):
+        request_headers["User-Agent"] = DEFAULT_USER_AGENT
+    req = urllib.request.Request(url, data=body, headers=request_headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return HttpResponse(status=resp.status, body=resp.read(),
