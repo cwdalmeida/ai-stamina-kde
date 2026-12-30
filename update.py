@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Update AI Stamina for KDE: git pull, reinstall, restart Plasma, and verify.
+"""Update AI Stamina for KDE.
+
+Switches to main, pulls, reinstalls, restarts Plasma, and checks the result.
 
 Usage: python3 update.py [--no-restart]
 """
@@ -61,10 +63,12 @@ def check_requirements() -> None:
 def pull() -> None:
     branch = git("branch", "--show-current")
     if branch != BRANCH:
-        sys.exit(
-            f"This copy is on '{branch or 'no branch'}', not '{BRANCH}'. "
-            f"Run: git switch {BRANCH}"
-        )
+        print(f"Switching from '{branch or 'no branch'}' to '{BRANCH}'.", flush=True)
+        # Commits on the other branch stay there. Git refuses to switch when
+        # that would overwrite uncommitted changes.
+        result = subprocess.run(["git", "-C", str(PROJECT), "switch", BRANCH])
+        if result.returncode != 0:
+            sys.exit(f"Could not switch to '{BRANCH}' (see above). Nothing was installed.")
     if changes := git("status", "--short", "--untracked-files=no"):
         print(f"Local changes are kept and will be installed too:\n{changes}", flush=True)
     before = git("rev-parse", "HEAD")
