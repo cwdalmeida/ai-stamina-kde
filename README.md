@@ -64,17 +64,21 @@ Remove the widget from the panel, then:
 ```bash
 kpackagetool6 -t Plasma/Applet -r io.github.cwdalmeida.aistamina
 python3 -m pip uninstall --break-system-packages ai-stamina-kde
+rm ~/.local/share/icons/hicolor/256x256/apps/io.github.cwdalmeida.aistamina.png
 ```
 
 <details>
 <summary><b>Install without the script</b></summary>
 
 The script installs the Python helper for your user, installs or upgrades the
-widget, and restarts Plasma if asked to. By hand:
+widget, adds its icon to your icon theme, and restarts Plasma if asked to. By
+hand:
 
 ```bash
 python3 -m pip install --user --break-system-packages .
 kpackagetool6 -t Plasma/Applet -i plasmoid
+install -Dm644 plasmoid/contents/images/ai-stamina.png \
+  ~/.local/share/icons/hicolor/256x256/apps/io.github.cwdalmeida.aistamina.png
 ```
 
 Use `-u plasmoid` instead of `-i plasmoid` when the widget is already

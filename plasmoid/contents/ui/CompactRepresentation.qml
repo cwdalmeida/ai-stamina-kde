@@ -55,7 +55,7 @@ MouseArea {
             spacing: Kirigami.Units.smallSpacing
 
             Kirigami.Icon {
-                source: "speedometer"
+                source: root.widgetIcon
                 Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                 Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
             }

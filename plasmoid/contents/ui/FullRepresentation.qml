@@ -123,7 +123,7 @@ PlasmaExtras.Representation {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: !root.hasData && root.lastError === ""
-            iconName: "speedometer"
+            iconName: root.widgetIcon
             text: i18n("Reading your usage…")
         }
 
