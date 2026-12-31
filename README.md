@@ -12,7 +12,7 @@
 
 [Install](#install) · [Settings](#settings) · [FAQ](#faq) · [Privacy](#privacy) · [Releases](https://github.com/cwdalmeida/ai-stamina-kde/releases) · [Report an issue](https://github.com/cwdalmeida/ai-stamina-kde/issues)
 
-<img src="docs/preview.png" alt="AI Stamina open above its panel item in a dark KDE Plasma session. Claude Code has 42% of its session left and is on pace to run out in 2h 2m, 64% of its weekly limit, extra usage, and two banked resets. Codex, Cursor, and Antigravity follow." width="1100">
+<img src="docs/preview.png" alt="AI Stamina open above its panel item in a dark KDE Plasma session. In the panel, Claude Code and Codex each have their percentages and a chart of the last five hours: token usage as orange peaks, what is left of the session in blue, and what is left of the week in green. In the popup, Claude Code has 42% of its session left and is on pace to run out in 2h 3m, 64% of its weekly limit, a line chart of both, extra usage, and two banked resets. Codex follows." width="1100">
 
 </div>
 
@@ -141,7 +141,7 @@ visible and says what to do.
 
 Right-click the widget and choose **Configure AI Stamina…**.
 
-<img src="docs/settings.png" alt="AI Stamina for KDE settings in a dark KDE Plasma session, with General, Panel, Line Chart, and Tools tabs. Tools is open: a card per tool with its connection status, Track and Panel switches, its limits as checkboxes, and a drag handle." width="1100">
+<img src="docs/settings.png" alt="AI Stamina for KDE settings in a dark KDE Plasma session, with General, Panel, Line Chart, and Tools tabs. Line Chart is open: the history and its time span, and the three charts in the panel, token usage, left in the session, and left in the week, each with a Show checkbox, a color, and an Automatic button. The panel below draws them in those colors." width="1100">
 
 | Tab | What you can change |
 | --- | --- |
@@ -349,8 +349,8 @@ qmllint plasmoid/contents/ui/*.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/qml
 ```
 
-The screenshots use made-up plans and quota values; no real credentials or
-account usage are included.
+The screenshots use made-up plans, quota values, and token counts; no real
+credentials or account usage are included.
 
 ## Credits
 
