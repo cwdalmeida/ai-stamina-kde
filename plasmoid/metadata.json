@@ -21,7 +21,7 @@
         "Description[es]": "El uso de tus suscripciones de IA en el panel de Plasma",
         "Description[fr]": "L'utilisation de vos abonnements d'IA dans le panneau Plasma",
         "Description[pt_BR]": "O uso das suas assinaturas de IA no painel do Plasma",
-        "Icon": "speedometer",
+        "Icon": "io.github.cwdalmeida.aistamina",
         "Id": "io.github.cwdalmeida.aistamina",
         "License": "MIT",
         "Name": "AI Stamina for KDE",

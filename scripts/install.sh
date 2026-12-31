@@ -37,6 +37,12 @@ else
     kpackagetool6 -t Plasma/Applet -i "$project_directory/plasmoid"
 fi
 
+# Plasma finds a widget's icon by name, in the icon theme.
+icon_directory="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
+mkdir -p "$icon_directory"
+install -m 644 "$project_directory/plasmoid/contents/images/ai-stamina.png" \
+    "$icon_directory/io.github.cwdalmeida.aistamina.png"
+
 if [ "$restart_plasma" = true ]; then
     if systemctl --user is-active plasma-plasmashell.service >/dev/null 2>&1; then
         systemctl --user restart plasma-plasmashell.service

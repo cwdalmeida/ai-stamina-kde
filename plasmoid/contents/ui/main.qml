@@ -48,6 +48,9 @@ PlasmoidItem {
     // Countdowns and forecasts are re-evaluated against this clock.
     property double now: Date.now()
 
+    // The widget's own copy. Plasma's lists show the one install.sh adds to the
+    // icon theme, which metadata.json names.
+    readonly property string widgetIcon: Qt.resolvedUrl("../images/ai-stamina.png")
     readonly property string version: "0.2.1"
     readonly property string language: Translations.resolved(
         Plasmoid.configuration.language, Qt.locale().uiLanguages
@@ -679,7 +682,7 @@ PlasmoidItem {
             root.refresh()
     }
 
-    Plasmoid.icon: "speedometer"
+    Plasmoid.icon: root.widgetIcon
     // Without the panel's own margins, a chart can use its whole height.
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.busy: !root.hasData && root.lastError === ""
