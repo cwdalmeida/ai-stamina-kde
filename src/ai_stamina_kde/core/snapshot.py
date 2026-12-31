@@ -73,6 +73,7 @@ def _reset_detail_dict(detail: Optional[ResetDetail]) -> Optional[dict]:
 
 def provider_dict(usage: ProviderUsage) -> dict:
     measured_at = usage.last_updated
+    refusal = usage.refusal
     return {
         "provider_id": usage.provider_id,
         "display_name": usage.display_name,
@@ -89,6 +90,9 @@ def provider_dict(usage: ProviderUsage) -> dict:
         "billing_usage": _billing_dict(usage.billing_usage),
         "resets": _resets_dict(usage.resets),
         "reset_detail": _reset_detail_dict(usage.reset_detail),
+        **({
+            "refusal": {"request": refusal.request, "retry_after": refusal.retry_after}
+        } if refusal is not None else {}),
         "windows": [
             {
                 "caption": window.caption,

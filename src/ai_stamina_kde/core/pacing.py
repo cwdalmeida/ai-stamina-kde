@@ -5,6 +5,12 @@ counts them per account. With ``--pace`` the helper keeps when Claude may be
 read next, and the reading to show until then, in
 ``$XDG_STATE_HOME/ai-stamina-kde/waits.json`` (``~/.local/state`` by default).
 The wait then holds after a restart and for every widget on the computer.
+
+Claude Code reads the same endpoint for itself, which may count too. Its reading
+is used like one of the helper's, and the wait starts over from it.
+
+Anthropic doesn't document the limit, so the file also keeps the last refusals:
+when, which request, and the wait Anthropic asked for.
 """
 
 from __future__ import annotations
@@ -22,7 +28,7 @@ from .catalog import PROVIDER_IDS
 from .environment import LoginShellEnvironment
 from .history import history_path
 from .model import FailureKind
-from .snapshot import collect_snapshot, login_tags
+from .snapshot import collect_snapshot, login_tags, provider_dict
 from .storage import atomic_write_private
 
 SCHEMA = 1
@@ -37,6 +43,10 @@ MAXIMUM_WAIT = timedelta(hours=1)
 # The first other failure is retried at the next refresh; from the second on,
 # repeated requests would only spend the same budget.
 FAILURE_WAIT = timedelta(minutes=5)
+# Claude's banked resets come with a variant of the usage read. They are
+# optional, so once that is refused they are left out for a day.
+GRANTS_WAIT = timedelta(days=1)
+REFUSALS_KEPT = 10
 
 
 def waits_path() -> Path:
@@ -50,6 +60,7 @@ def collect(
     environment: Optional[LoginShellEnvironment] = None,
     now: Optional[Callable[[], datetime]] = None,
     collector: Callable[..., dict] = collect_snapshot,
+    reset_details: Iterable[str] = (),
     **options,
 ) -> dict:
     """``collect_snapshot``, without reading a provider that has to wait.
@@ -63,7 +74,12 @@ def collect(
     requested = list(PROVIDER_IDS if provider_ids is None else provider_ids)
     paced = [provider_id for provider_id in requested if provider_id in PACED_PROVIDERS]
     if not paced:
-        return collector(provider_ids=requested, environment=environment, **options)
+        return collector(
+            provider_ids=requested,
+            environment=environment,
+            reset_details=tuple(reset_details),
+            **options,
+        )
 
     # Held through the read, so a second widget refreshing now finds this
     # one's result instead of asking again.
@@ -74,6 +90,14 @@ def collect(
             provider_id: _after_login_change(entry, tags.get(provider_id))
             for provider_id, entry in _read(path).items()
         }
+        for provider_id in paced:
+            entry = _after_own_reading(
+                entries.get(provider_id),
+                _own_reading(provider_id, environment, started),
+                tags.get(provider_id),
+            )
+            if entry is not None:
+                entries[provider_id] = entry
         held = [
             provider_id for provider_id in paced
             if _is_waiting(entries.get(provider_id), started)
@@ -81,6 +105,10 @@ def collect(
         payload = collector(
             provider_ids=[item for item in requested if item not in held],
             environment=environment,
+            reset_details=tuple(
+                item for item in reset_details
+                if not _leaves_details_out(entries.get(item), started)
+            ),
             **options,
         )
 
@@ -127,10 +155,15 @@ def _entry(result: dict, previous: Optional[dict], tag: Optional[str], now: date
     """What to remember after reading a provider."""
     # A rarely read detail belongs to the run that read it.
     result = {**result, "reset_detail": None}
-    if result["status"] == "ok":
-        return _waiting(now, READ_INTERVAL - REFRESH_SLACK, tag, reading=result)
-
     previous = previous or {}
+    refusals = previous.get("refusals", [])
+    if refusal := result.pop("refusal", None):
+        refusals = [*refusals, {"at": now.isoformat(), **refusal}][-REFUSALS_KEPT:]
+    if result["status"] == "ok":
+        return _waiting(
+            now, READ_INTERVAL - REFRESH_SLACK, tag, reading=result, refusals=refusals
+        )
+
     kind = result["failure_kind"]
     strikes = failures = 0
     if kind == FailureKind.RATE_LIMITED.value:
@@ -151,6 +184,7 @@ def _entry(result: dict, previous: Optional[dict], tag: Optional[str], now: date
         failure=result,
         strikes=strikes,
         failures=failures,
+        refusals=refusals,
     )
 
 
@@ -163,6 +197,7 @@ def _waiting(
     failure: Optional[dict] = None,
     strikes: int = 0,
     failures: int = 0,
+    refusals: Iterable[dict] = (),
 ) -> dict:
     return {
         "since": now.isoformat(),
@@ -170,6 +205,7 @@ def _waiting(
         "login_tag": tag,
         "strikes": strikes,
         "failures": failures,
+        "refusals": list(refusals),
         "reading": reading,
         "failure": failure,
     }
@@ -180,6 +216,54 @@ def _after_login_change(entry: dict, tag: Optional[str]) -> dict:
     if tag is None or tag == entry.get("login_tag"):
         return entry
     return {**entry, "until": entry["since"], "strikes": 0, "failures": 0}
+
+
+def _own_reading(
+    provider_id: str, environment: LoginShellEnvironment, now: datetime
+) -> Optional[dict]:
+    """The reading a provider's own app last took, when it keeps one."""
+    if provider_id != "claude":
+        return None
+    from ..providers.claude import claude_code_reading
+    from .auth import ClaudeAuthStore
+
+    usage = claude_code_reading(ClaudeAuthStore(environment), now)
+    return provider_dict(usage) if usage is not None else None
+
+
+def _after_own_reading(
+    entry: Optional[dict], reading: Optional[dict], tag: Optional[str]
+) -> Optional[dict]:
+    """The entry, brought up to date with the app's own reading."""
+    read_at = _parse(reading["last_updated"]) if reading else None
+    if read_at is None:
+        return entry
+    if entry is None or _parse(entry["since"]) < read_at:
+        # The app was answered last, so an earlier failure is over.
+        return _waiting(
+            read_at,
+            READ_INTERVAL - REFRESH_SLACK,
+            tag,
+            reading=reading,
+            refusals=(entry or {}).get("refusals", []),
+        )
+    saved_at = _parse(entry["reading"]["last_updated"]) if entry["reading"] else None
+    if entry["failure"] and saved_at and saved_at < read_at:
+        # The helper failed after it: the wait stays, with the newer reading.
+        return {**entry, "reading": reading}
+    return entry
+
+
+def _leaves_details_out(entry: Optional[dict], now: datetime) -> bool:
+    """Whether to ask for the usage alone: right after a rate limit, whatever
+    was refused, and for a day once the details were."""
+    if entry is None:
+        return False
+    return entry["strikes"] > 0 or any(
+        refusal["request"] != "usage"
+        and _parse(refusal["at"]) <= now < _parse(refusal["at"]) + GRANTS_WAIT
+        for refusal in entry.get("refusals", [])
+    )
 
 
 def _is_waiting(entry: Optional[dict], now: datetime) -> bool:
@@ -232,6 +316,10 @@ def _is_usable(provider_id: str, entry: dict) -> bool:
         and _parse(entry["until"]) is not None
         and isinstance(entry["strikes"], int)
         and isinstance(entry["failures"], int)
+        and all(
+            isinstance(refusal["request"], str) and _parse(refusal["at"]) is not None
+            for refusal in entry.get("refusals", [])
+        )
     )
 
 

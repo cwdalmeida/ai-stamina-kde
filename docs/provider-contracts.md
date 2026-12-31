@@ -28,7 +28,12 @@ then every five minutes. The helper decides these waits (`--pace`) and saves
 them with the last Claude reading in
 `$XDG_STATE_HOME/ai-stamina-kde/waits.json`, so they hold after Plasma restarts
 and for every widget on the computer; a reading shown from that file is marked
-`held`, and `waits` says when Claude may be read next. They end early when the
+`held`, and `waits` says when Claude may be read next. Claude Code reads the same
+endpoint for itself, probably from the same budget, and keeps the answer in
+`~/.claude.json` (or `$CLAUDE_CONFIG_DIR/.claude.json`) as
+`cachedUsageUtilization`. When that is newer than the helper's last read and
+belongs to the signed-in account, the helper shows it, also marked `held`, and
+the 30 minutes start over from it. Waits end early when the
 stored login file changes, since a new sign-in starts a fresh budget. If the
 file can't be saved, the widget keeps the wait in memory.
 
@@ -59,14 +64,16 @@ way in, carries that moment as `exhausts_at`. Nothing is stored for it.
 - Usage: `GET https://api.anthropic.com/api/oauth/usage` with
   `User-Agent: claude-cli/2.1.318 (external, cli)`
 - Reset grants: at most once an hour the widget asks for
-  `?cedar_ember=1` instead of the plain read. Anthropic limits this variant on
-  its own, so a `429` on it postpones only the grants by an hour: the helper
-  reads the usage again without them in the same run and marks its result
-  `claude_grants_throttled`, and the widget keeps the grants it had. Claude's
-  rate-limit wait starts only when that plain read is limited too.
-  `ineligible_reason` `surface` or `cli_version` is
-  unknown, `no_grant` is a known zero; a grant counts `resets_left` until
+  `?cedar_ember=1` instead of the plain read. A `429` on it starts Claude's
+  rate-limit wait like any other, without a second request, and marks the
+  result `claude_grants_throttled`: the widget keeps the grants it had. With
+  `--pace`, the read after any `429` asks for the usage alone, and refused
+  grants are left out for a day. `ineligible_reason` `surface` or `cli_version`
+  is unknown, `no_grant` is a known zero; a grant counts `resets_left` until
   `ends_at`.
+- Refusals: a `429` adds `refusal` to the result, with the `request` that got it
+  (`usage` or `reset_grants`) and its `Retry-After` as sent. `--pace` keeps the
+  last ten in `waits.json`.
 - Refresh: `POST https://platform.claude.com/v1/oauth/token`
 - Metrics: Session, Weekly, Sonnet, Fable, Extra Usage, Resets
 

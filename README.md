@@ -132,8 +132,9 @@ visible and says what to do.
 - **Calm about failures.** A temporary error or a rate limit keeps the last
   reading visible and marks it, and the widget waits before asking again.
   Claude Code is read at most every 30 minutes, whatever the refresh setting,
-  because Anthropic blocks frequent reads for up to an hour. The wait holds
-  after Plasma restarts.
+  because Anthropic blocks frequent reads for up to an hour. Claude Code's own
+  usage reads may count too, so the widget shows those instead of asking again.
+  The wait holds after Plasma restarts.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
@@ -207,12 +208,14 @@ status and failure classification, available metrics, quota windows with
 their start and any early run-out forecast, billing usage, banked resets, and
 reset or retry times. It never contains credentials. `--reset-details` lets
 the widget read Claude's reset grants and the Codex reset list, which it asks
-for at most hourly. `--login-tags=claude` reports a tag that changes when
+for at most hourly; with `--pace`, grants Anthropic refused wait a day.
+`--login-tags=claude` reports a tag that changes when
 Claude Code's stored login does, without contacting Anthropic.
 
 The widget adds `--pace` to each refresh: Claude is then read at most every 30
 minutes, and not during a rate-limit wait. Until it may be read again, the JSON
-has its saved reading, marked `held`, and `waits` says when that is. Without
+has its saved reading, or a newer one Claude Code took itself, marked `held`,
+and `waits` says when that is. Without
 `--pace`, every run contacts Anthropic and counts toward the same limit.
 
 With sharing on, the widget adds `--share` and its settings (`--share-order`,

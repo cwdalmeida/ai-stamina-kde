@@ -206,6 +206,12 @@ class ClaudeAuthStore:
         root = Path(config_dir).expanduser() if config_dir else Path.home() / ".claude"
         return root / ".credentials.json"
 
+    def state_path(self) -> Path:
+        """Claude Code's own state: beside `~/.claude`, or in `CLAUDE_CONFIG_DIR`."""
+        config_dir = self.environment.value("CLAUDE_CONFIG_DIR")
+        root = Path(config_dir).expanduser() if config_dir else Path.home()
+        return root / ".claude.json"
+
     def load(self, path: Optional[Path] = None) -> Optional[ClaudeCredentials]:
         source_path = path or self.credentials_path()
         try:

@@ -26,10 +26,18 @@ restart can lead Anthropic to block usage reads for an hour. The helper keeps
 one file, `$XDG_STATE_HOME/ai-stamina-kde/waits.json` (`~/.local/state` by
 default), with when Claude may be read next, the login tag described below, the
 last failure, and the last Claude reading: plan, percentages, reset times, extra
-usage, and banked resets. It never holds a token, key, account ID or email. The
+usage, and banked resets. It also keeps the last ten reads Anthropic refused:
+when, which request, and the wait it asked for. It never holds a token, key,
+account ID or email. The
 folder is created with mode `0700` and the file with `0600`, and each reading
 replaces the one before. Removing the widget leaves the file, which is safe to
 delete.
+
+**Claude Code's own reading** is used when it is newer, to ask Anthropic less
+often. The helper takes the last usage Claude Code read for itself from
+`~/.claude.json` (or `$CLAUDE_CONFIG_DIR/.claude.json`), and compares the account
+ID saved with it to the signed-in one. It never changes that file, and the ID is
+never saved or printed.
 
 **Line chart** is off until you turn it on. Then the helper adds each good
 reading to `$XDG_STATE_HOME/ai-stamina-kde/history.json` (`~/.local/state` by
