@@ -5,6 +5,9 @@ counts them per account. With ``--pace`` the helper keeps when Claude may be
 read next, and the reading to show until then, in
 ``$XDG_STATE_HOME/ai-stamina-kde/waits.json`` (``~/.local/state`` by default).
 The wait then holds after a restart and for every widget on the computer.
+
+Claude Code reads the same endpoint for itself, which may count too. Its reading
+is used like one of the helper's, and the wait starts over from it.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from .catalog import PROVIDER_IDS
 from .environment import LoginShellEnvironment
 from .history import history_path
 from .model import FailureKind
-from .snapshot import collect_snapshot, login_tags
+from .snapshot import collect_snapshot, login_tags, provider_dict
 from .storage import atomic_write_private
 
 SCHEMA = 1
@@ -74,6 +77,14 @@ def collect(
             provider_id: _after_login_change(entry, tags.get(provider_id))
             for provider_id, entry in _read(path).items()
         }
+        for provider_id in paced:
+            entry = _after_own_reading(
+                entries.get(provider_id),
+                _own_reading(provider_id, environment, started),
+                tags.get(provider_id),
+            )
+            if entry is not None:
+                entries[provider_id] = entry
         held = [
             provider_id for provider_id in paced
             if _is_waiting(entries.get(provider_id), started)
@@ -180,6 +191,36 @@ def _after_login_change(entry: dict, tag: Optional[str]) -> dict:
     if tag is None or tag == entry.get("login_tag"):
         return entry
     return {**entry, "until": entry["since"], "strikes": 0, "failures": 0}
+
+
+def _own_reading(
+    provider_id: str, environment: LoginShellEnvironment, now: datetime
+) -> Optional[dict]:
+    """The reading a provider's own app last took, when it keeps one."""
+    if provider_id != "claude":
+        return None
+    from ..providers.claude import claude_code_reading
+    from .auth import ClaudeAuthStore
+
+    usage = claude_code_reading(ClaudeAuthStore(environment), now)
+    return provider_dict(usage) if usage is not None else None
+
+
+def _after_own_reading(
+    entry: Optional[dict], reading: Optional[dict], tag: Optional[str]
+) -> Optional[dict]:
+    """The entry, brought up to date with the app's own reading."""
+    read_at = _parse(reading["last_updated"]) if reading else None
+    if read_at is None:
+        return entry
+    if entry is None or _parse(entry["since"]) < read_at:
+        # The app was answered last, so an earlier failure is over.
+        return _waiting(read_at, READ_INTERVAL - REFRESH_SLACK, tag, reading=reading)
+    saved_at = _parse(entry["reading"]["last_updated"]) if entry["reading"] else None
+    if entry["failure"] and saved_at and saved_at < read_at:
+        # The helper failed after it: the wait stays, with the newer reading.
+        return {**entry, "reading": reading}
+    return entry
 
 
 def _is_waiting(entry: Optional[dict], now: datetime) -> bool:

@@ -28,7 +28,12 @@ then every five minutes. The helper decides these waits (`--pace`) and saves
 them with the last Claude reading in
 `$XDG_STATE_HOME/ai-stamina-kde/waits.json`, so they hold after Plasma restarts
 and for every widget on the computer; a reading shown from that file is marked
-`held`, and `waits` says when Claude may be read next. They end early when the
+`held`, and `waits` says when Claude may be read next. Claude Code reads the same
+endpoint for itself, probably from the same budget, and keeps the answer in
+`~/.claude.json` (or `$CLAUDE_CONFIG_DIR/.claude.json`) as
+`cachedUsageUtilization`. When that is newer than the helper's last read and
+belongs to the signed-in account, the helper shows it, also marked `held`, and
+the 30 minutes start over from it. Waits end early when the
 stored login file changes, since a new sign-in starts a fresh budget. If the
 file can't be saved, the widget keeps the wait in memory.
 

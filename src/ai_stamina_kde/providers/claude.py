@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 import re
 from dataclasses import replace
@@ -487,6 +488,27 @@ class ClaudeProvider:
         if value.tzinfo is None:
             return value.replace(tzinfo=timezone.utc)
         return value.astimezone(timezone.utc)
+
+
+def claude_code_reading(store: ClaudeAuthStore, now: datetime) -> Optional[ProviderUsage]:
+    """The usage Claude Code last read for itself, without contacting Anthropic.
+
+    Claude Code asks the same endpoint and keeps the answer in its state file.
+    ``None`` when there is none, or when it belongs to another account.
+    """
+    credentials = store.load()
+    if credentials is None:
+        return None
+    try:
+        state = json.loads(store.state_path().read_text(encoding="utf-8"))
+        cached = state["cachedUsageUtilization"]
+        if cached["accountUuid"] != state["oauthAccount"]["accountUuid"]:
+            return None
+        read_at = datetime.fromtimestamp(cached["fetchedAtMs"] / 1000, timezone.utc)
+        usage = ClaudeProvider.map(cached["utilization"], credentials, read_at)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return None
+    return usage if usage.windows and read_at <= now else None
 
 
 def billing_usage(value: Any) -> Optional[BillingUsage]:

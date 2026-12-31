@@ -351,7 +351,8 @@ PlasmoidItem {
         for (const result of payload.providers || []) {
             const current = Object.assign({}, result)
             const providerId = current.provider_id
-            // A held result is the one saved before the wait: nothing was read.
+            // A held result was saved before the wait, or read by Claude Code
+            // itself: the helper asked for nothing.
             if (!current.held) {
                 caches[providerId] = Logic.updatedResetCache(
                     providerId,
