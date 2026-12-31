@@ -18,12 +18,21 @@ transient, rate-limit, and invalid-response failures preserve the last
 successful reading in Plasma memory and mark it stale. `Retry-After` accepts
 seconds or an HTTP date, defaults to five minutes, and is honored for at most
 an hour. Cooldowns are held in Plasma memory and also apply to manual
-refreshes. Consecutive Claude rate limits wait at least five minutes, doubling
-up to an hour; a Claude wait ends early when its stored login file changes,
-since a new sign-in starts a fresh budget. Claude is also read at most every
-15 minutes, since Anthropic answers frequent reads with up to an hour of
-`429`s: refreshes in between keep the last reading, unmarked, and that wait
-ends on a new sign-in too. The settings page reads the
+refreshes.
+
+Claude is read at most every 30 minutes, since Anthropic answers frequent
+reads with up to an hour of `429`s: refreshes in between keep the last reading,
+unmarked. A Claude rate limit waits at least 30 minutes, or an hour when it
+follows another one. Any other Claude failure is retried at the next refresh,
+then every five minutes. The helper decides these waits (`--pace`) and saves
+them with the last Claude reading in
+`$XDG_STATE_HOME/ai-stamina-kde/waits.json`, so they hold after Plasma restarts
+and for every widget on the computer; a reading shown from that file is marked
+`held`, and `waits` says when Claude may be read next. They end early when the
+stored login file changes, since a new sign-in starts a fresh budget. If the
+file can't be saved, the widget keeps the wait in memory.
+
+The settings page reads the
 widget's own readings instead of starting a second helper, so it never races
 a token refresh or skips a wait.
 

@@ -20,9 +20,6 @@ PlasmoidItem {
     property var providerStates: ({})
     property var lastGoodProviders: ({})
     property var cooldownUntil: ({})
-    // Consecutive Claude rate limits; Anthropic keeps its own penalty, so
-    // repeated limits wait progressively longer.
-    property var rateLimitStrikes: ({})
     // Banked-reset details read at most hourly, held in memory only.
     property var resetCaches: ({})
     property var pendingResetDetails: ({})
@@ -302,7 +299,7 @@ PlasmoidItem {
             root.providerStates,
             Date.now()
         )
-        let command = "python3 -m ai_stamina_kde --json --providers=" + providerIds.join(",")
+        let command = "python3 -m ai_stamina_kde --json --pace --providers=" + providerIds.join(",")
         if (details.length > 0)
             command += " --reset-details=" + details.join(",")
         if (tagged.length > 0)
@@ -325,7 +322,6 @@ PlasmoidItem {
         const states = Object.assign({}, root.providerStates)
         const goods = Object.assign({}, root.lastGoodProviders)
         const cooldowns = Object.assign({}, root.cooldownUntil)
-        const strikes = Object.assign({}, root.rateLimitStrikes)
         const caches = Object.assign({}, root.resetCaches)
         const cooldownTags = Object.assign({}, root.cooldownTags)
         const tags = payload.login_tags || {}
@@ -333,13 +329,25 @@ PlasmoidItem {
         for (const result of payload.providers || []) {
             const current = Object.assign({}, result)
             const providerId = current.provider_id
-            caches[providerId] = Logic.updatedResetCache(
-                providerId,
-                caches[providerId],
-                current,
-                requestedDetails.indexOf(providerId) >= 0,
-                nowMs
-            )
+            // A held result is the one saved before the wait: nothing was read.
+            if (!current.held) {
+                caches[providerId] = Logic.updatedResetCache(
+                    providerId,
+                    caches[providerId],
+                    current,
+                    requestedDetails.indexOf(providerId) >= 0,
+                    nowMs
+                )
+            }
+            // The wait applies to manual refreshes too; a new sign-in ends it.
+            delete cooldowns[providerId]
+            delete cooldownTags[providerId]
+            const nextRead = Logic.nextReadMs(current, payload.waits, nowMs)
+            if (nextRead > nowMs) {
+                cooldowns[providerId] = nextRead
+                if (tags[providerId])
+                    cooldownTags[providerId] = tags[providerId]
+            }
             if (current.status === "ok") {
                 current.resets = Logic.resolvedResets(providerId, current, caches[providerId])
                 const metrics = (current.available_metrics || []).slice()
@@ -349,32 +357,17 @@ PlasmoidItem {
                 current.stale = false
                 states[providerId] = current
                 goods[providerId] = current
-                delete cooldowns[providerId]
-                delete strikes[providerId]
-                delete cooldownTags[providerId]
-                // Claude's next read waits as a rate limit's does: for manual
-                // refreshes too, and a new sign-in ends the wait.
-                const nextRead = Logic.nextReadMs(providerId, nowMs)
-                if (nextRead > 0) {
-                    cooldowns[providerId] = nextRead
-                    if (tags[providerId])
-                        cooldownTags[providerId] = tags[providerId]
-                }
                 continue
             }
-            if (current.failure_kind === "rate_limited") {
-                let retry = Date.parse(current.retry_at)
-                if (!isFinite(retry))
-                    retry = nowMs + 5 * 60 * 1000
-                if (providerId === "claude") {
-                    strikes[providerId] = (strikes[providerId] || 0) + 1
-                    retry = Math.max(retry, nowMs + Logic.backoffMs(strikes[providerId]))
-                }
-                cooldowns[providerId] = retry
-                current.retry_at = new Date(retry).toISOString()
-                if (tags[providerId])
-                    cooldownTags[providerId] = tags[providerId]
+            if (current.status === "stale") {
+                // The last reading and the failure after it, both saved.
+                current.stale = true
+                states[providerId] = current
+                goods[providerId] = current
+                continue
             }
+            if (nextRead > 0)
+                current.retry_at = new Date(nextRead).toISOString()
             const preserves = current.failure_kind === "transient"
                 || current.failure_kind === "rate_limited"
                 || current.failure_kind === "invalid_response"
@@ -395,13 +388,10 @@ PlasmoidItem {
         }
 
         const waits = Logic.cooldownsAfterLoginChanges(cooldowns, cooldownTags, tags, nowMs)
-        for (const providerId of waits.lifted)
-            delete strikes[providerId]
 
         root.providerStates = states
         root.lastGoodProviders = goods
         root.cooldownUntil = waits.cooldowns
-        root.rateLimitStrikes = strikes
         root.cooldownTags = waits.cooldownTags
         root.resetCaches = caches
         root.snapshot = {

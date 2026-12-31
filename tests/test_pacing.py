@@ -1,0 +1,281 @@
+import json
+import os
+import stat
+import threading
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from ai_stamina_kde import cli
+from ai_stamina_kde.core import history, pacing
+from ai_stamina_kde.core.model import FailureKind, ProviderStatus, ProviderUsage, UsageWindow
+from ai_stamina_kde.core.snapshot import build_snapshot
+from helpers import environment
+
+NOW = datetime(2027, 1, 15, 9, 0, tzinfo=timezone.utc)
+MINUTE = timedelta(minutes=1)
+
+
+def usage(provider_id="claude", used=20.0, at=NOW):
+    return ProviderUsage(
+        provider_id=provider_id, display_name=provider_id, icon="", plan="Pro",
+        status=ProviderStatus.OK, error_message=None, last_updated=at,
+        windows=[UsageWindow("Session", "session", used, None)],
+    )
+
+
+def failure(kind, retry_at=None):
+    status = (
+        ProviderStatus.RATE_LIMITED if kind is FailureKind.RATE_LIMITED else ProviderStatus.ERROR
+    )
+    return ProviderUsage(
+        provider_id="claude", display_name="claude", icon="", plan=None,
+        status=status, error_message="failed", failure_kind=kind, retry_at=retry_at,
+    )
+
+
+class Widget:
+    """Refreshes as a freshly started widget does: it remembers nothing."""
+
+    def __init__(self, tmp_path):
+        self.login = tmp_path / "claude" / ".credentials.json"
+        self.login.parent.mkdir()
+        self.login.write_text("{}")
+        self.path = tmp_path / "state" / "waits.json"
+        self.now = NOW
+        self.answer = usage()
+        self.reads = []
+
+    def collector(self, *, provider_ids, environment, **options):
+        self.reads.append(provider_ids)
+        answers = [
+            self.answer if provider_id == "claude" else usage(provider_id)
+            for provider_id in provider_ids
+        ]
+        return build_snapshot(answers, installed_provider_ids=["claude", "codex"])
+
+    def refresh(self, after=timedelta(0), answer=None, provider_ids=("claude",)):
+        self.now += after
+        if answer is not None:
+            self.answer = answer
+        return pacing.collect(
+            provider_ids,
+            path=self.path,
+            environment=environment({"CLAUDE_CONFIG_DIR": str(self.login.parent)}),
+            now=lambda: self.now,
+            collector=self.collector,
+        )
+
+    @property
+    def claude_reads(self):
+        return sum("claude" in ids for ids in self.reads)
+
+
+@pytest.fixture
+def widget(tmp_path):
+    return Widget(tmp_path)
+
+
+def wait_of(payload, now):
+    return datetime.fromisoformat(payload["waits"]["claude"]) - now
+
+
+def test_a_restarted_widget_shows_the_saved_reading_and_does_not_read(widget):
+    first = widget.refresh()
+    assert "held" not in first["providers"][0]
+    assert wait_of(first, NOW) == pacing.READ_INTERVAL - pacing.REFRESH_SLACK
+
+    again = widget.refresh(29 * MINUTE)
+    assert widget.claude_reads == 1
+    assert again["providers"] == [{**first["providers"][0], "held": True}]
+    assert again["waits"] == first["waits"]
+
+    widget.refresh(MINUTE)
+    assert widget.claude_reads == 2
+
+
+@pytest.mark.parametrize("interval, spacing", [(1, 30), (5, 30), (15, 30), (30, 30), (60, 60)])
+def test_every_refresh_setting_reads_claude_no_more_than_half_hourly(widget, interval, spacing):
+    read_at = []
+    for minute in range(0, 181, interval):
+        before = widget.claude_reads
+        widget.now = NOW + minute * MINUTE
+        # The refresh takes a moment, so the wait starts after the tick.
+        times = iter([widget.now])
+        pacing.collect(
+            ["claude"], path=widget.path,
+            environment=environment({"CLAUDE_CONFIG_DIR": str(widget.login.parent)}),
+            now=lambda: next(times, widget.now + timedelta(seconds=5)),
+            collector=widget.collector,
+        )
+        if widget.claude_reads > before:
+            read_at.append(minute)
+    assert read_at == list(range(0, 181, spacing))
+
+
+def test_other_tools_are_read_at_every_refresh(widget):
+    widget.refresh(provider_ids=["claude", "codex"])
+    payload = widget.refresh(MINUTE, provider_ids=["codex", "claude"])
+    assert widget.reads == [["claude", "codex"], ["codex"]]
+    assert {item["provider_id"]: item.get("held") for item in payload["providers"]} == {
+        "codex": None, "claude": True,
+    }
+    assert set(payload["waits"]) == {"claude"}
+
+
+def test_a_rate_limit_and_the_last_reading_survive_a_restart(widget):
+    widget.refresh()
+    widget.now += 30 * MINUTE
+    limited = widget.refresh(
+        answer=failure(FailureKind.RATE_LIMITED, widget.now + 59 * MINUTE)
+    )
+    assert limited["providers"][0]["status"] == "rate_limited"
+    assert wait_of(limited, widget.now) == 59 * MINUTE
+
+    held = widget.refresh(58 * MINUTE)["providers"][0]
+    assert widget.claude_reads == 2
+    assert held["status"] == "stale" and held["failure_kind"] == "rate_limited"
+    assert held["windows"][0]["used_percent"] == 20
+    assert held["retry_at"] == limited["waits"]["claude"]
+
+    assert widget.refresh(MINUTE, usage(used=30.0))["providers"][0]["status"] == "ok"
+
+
+def test_a_rate_limit_without_an_earlier_reading_still_waits(widget):
+    widget.refresh(answer=failure(FailureKind.RATE_LIMITED))
+    held = widget.refresh(MINUTE)["providers"][0]
+    assert widget.claude_reads == 1
+    assert held["status"] == "rate_limited" and held["held"] and held["retry_at"]
+
+
+def test_consecutive_rate_limits_wait_from_half_an_hour_up_to_an_hour(widget):
+    waits = []
+    for _ in range(3):
+        payload = widget.refresh(answer=failure(FailureKind.RATE_LIMITED, widget.now + MINUTE))
+        waits.append(wait_of(payload, widget.now))
+        assert payload["providers"][0]["retry_at"] == payload["waits"]["claude"]
+        widget.now += waits[-1]
+    assert waits == [30 * MINUTE, 60 * MINUTE, 60 * MINUTE]
+    # A good reading forgets them.
+    widget.refresh(answer=usage())
+    widget.now += 30 * MINUTE
+    payload = widget.refresh(answer=failure(FailureKind.RATE_LIMITED))
+    assert wait_of(payload, widget.now) == 30 * MINUTE
+
+
+def test_repeated_failures_stop_asking_at_every_refresh(widget):
+    first = widget.refresh(answer=failure(FailureKind.TRANSIENT))
+    assert first["waits"] == {}
+    second = widget.refresh(MINUTE)
+    assert wait_of(second, widget.now) == pacing.FAILURE_WAIT
+    widget.refresh(4 * MINUTE)
+    assert widget.claude_reads == 2
+    widget.refresh(MINUTE)
+    assert widget.claude_reads == 3
+
+
+def test_an_authentication_failure_forgets_the_reading(widget):
+    widget.refresh()
+    widget.refresh(30 * MINUTE, failure(FailureKind.AUTHENTICATION))
+    widget.refresh(MINUTE)
+    assert widget.refresh(MINUTE)["providers"][0]["windows"] == []
+
+
+def test_a_new_sign_in_ends_the_wait(widget):
+    widget.refresh(answer=failure(FailureKind.RATE_LIMITED))
+    widget.login.write_text('{"new": true}')
+    widget.refresh(MINUTE, usage())
+    assert widget.claude_reads == 2
+    # A login the read itself renewed is not a new sign-in.
+    collector = widget.collector
+
+    def renewing(**options):
+        widget.login.write_text('{"renewed by the helper": true}')
+        return collector(**options)
+
+    widget.collector = renewing
+    widget.refresh(30 * MINUTE)
+    widget.refresh(MINUTE)
+    assert widget.claude_reads == 3
+
+
+@pytest.mark.parametrize("contents", [
+    "", "[]", "{}", '{"schema": 1, "providers": {"claude": {}}}',
+    '{"schema": 1, "providers": {"claude": null}}', '{"schema": 9, "providers": {}}',
+])
+def test_a_damaged_file_is_replaced(widget, contents):
+    widget.path.parent.mkdir()
+    widget.path.write_text(contents)
+    assert widget.refresh()["providers"][0]["status"] == "ok"
+    widget.refresh(MINUTE)
+    assert widget.claude_reads == 1
+
+
+def test_a_wait_saved_by_a_clock_set_ahead_is_ignored(widget):
+    widget.refresh()
+    widget.refresh(timedelta(days=-1))
+    assert widget.claude_reads == 2
+
+
+def test_the_wait_is_reported_when_it_cannot_be_saved(widget):
+    widget.path.parent.write_text("not a folder")
+    assert wait_of(widget.refresh(), NOW) > 29 * MINUTE
+
+
+def test_the_file_is_private_and_kept_apart_from_the_history(widget, monkeypatch, tmp_path):
+    widget.refresh()
+    assert stat.S_IMODE(widget.path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(widget.path.parent.stat().st_mode) == 0o700
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    assert pacing.waits_path() == tmp_path / "ai-stamina-kde" / "waits.json"
+    assert pacing.waits_path() != history.history_path()
+
+
+def test_two_widgets_refreshing_at_once_read_claude_once(widget):
+    collector = widget.collector
+    started, release = threading.Event(), threading.Event()
+
+    def slow(**options):
+        started.set()
+        release.wait(5)
+        return collector(**options)
+
+    widget.collector = slow
+    results = []
+    threads = [
+        threading.Thread(target=lambda: results.append(widget.refresh())) for _ in range(2)
+    ]
+    threads[0].start()
+    assert started.wait(5)
+    threads[1].start()
+    threads[1].join(0.2)
+    assert threads[1].is_alive()
+    release.set()
+    for thread in threads:
+        thread.join(5)
+    assert widget.claude_reads == 1
+    assert [bool(item["providers"][0].get("held")) for item in results] == [False, True]
+
+
+def test_cli_paces_only_when_asked(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    reads = []
+
+    def collector(*, provider_ids, **options):
+        reads.append(provider_ids)
+        return build_snapshot(
+            [usage(item, at=datetime.now(timezone.utc)) for item in provider_ids],
+            installed_provider_ids=["claude"],
+        )
+
+    monkeypatch.setattr(cli, "collect_snapshot", collector)
+    assert cli.main(["--providers=claude"]) == 0
+    assert "waits" not in json.loads(capsys.readouterr().out)
+    assert not os.path.exists(tmp_path / "state")
+    for _ in range(2):
+        assert cli.main(["--providers=claude", "--pace", "--history"]) == 0
+    payload = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert reads == [["claude"], ["claude"], []]
+    assert payload["providers"][0]["held"]
+    assert len(payload["history"]["claude"]["session"]) == 1

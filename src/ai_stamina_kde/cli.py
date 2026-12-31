@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
-from .core import history, share
+from .core import history, pacing, share
 from .core.catalog import PROVIDER_IDS
 from .core.snapshot import (
     LOGIN_TAG_PROVIDERS,
@@ -43,6 +43,15 @@ def parser() -> argparse.ArgumentParser:
             "Comma-separated providers (claude) whose stored-login tag to "
             "report, so the widget can end a rate-limit wait after a new "
             "sign-in. Reads file metadata only; no request is made for them."
+        ),
+    )
+    result.add_argument(
+        "--pace",
+        action="store_true",
+        help=(
+            "Read Claude at most every 30 minutes, and not during a rate-limit "
+            "wait. The wait and the last Claude reading are saved, so they hold "
+            "after a restart; until it ends, that reading is printed instead."
         ),
     )
     result.add_argument(
@@ -164,19 +173,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.catalog:
         payload = catalog_snapshot()
     else:
-        payload = collect_snapshot(
-            provider_ids=_provider_ids(args.providers, argument_parser),
-            reset_details=_provider_ids(
+        options = {
+            "provider_ids": _provider_ids(args.providers, argument_parser),
+            "reset_details": _provider_ids(
                 args.reset_details,
                 argument_parser,
                 RESET_DETAIL_PROVIDERS,
             ) or (),
-            login_tag_providers=_provider_ids(
+            "login_tag_providers": _provider_ids(
                 args.login_tags,
                 argument_parser,
                 LOGIN_TAG_PROVIDERS,
             ) or (),
-        )
+        }
+        if args.pace:
+            payload = pacing.collect(collector=collect_snapshot, **options)
+        else:
+            payload = collect_snapshot(**options)
         if args.share:
             try:
                 share.save(payload, _share_settings(args))

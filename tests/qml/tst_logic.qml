@@ -29,19 +29,20 @@ TestCase {
         compare(Logic.migratedTracked(["claude"], 3), ["claude"])
     }
 
-    function test_claudeBackoffDoublesUpToAnHour() {
-        compare(Logic.backoffMs(1), 5 * 60 * 1000)
-        compare(Logic.backoffMs(2), 10 * 60 * 1000)
-        compare(Logic.backoffMs(3), 20 * 60 * 1000)
-        compare(Logic.backoffMs(4), 40 * 60 * 1000)
-        compare(Logic.backoffMs(5), 60 * 60 * 1000)
-        compare(Logic.backoffMs(9), 60 * 60 * 1000)
+    function test_theHelperDecidesClaudesNextRead() {
+        const waits = { claude: iso(hour / 2) }
+        const failed = { provider_id: "claude", failure_kind: "rate_limited", retry_at: iso(1000) }
+        compare(Logic.nextReadMs({ provider_id: "claude", status: "ok" }, waits, now), now + hour / 2)
+        compare(Logic.nextReadMs(failed, waits, now), now + hour / 2)
+        compare(Logic.nextReadMs({ provider_id: "codex", status: "ok" }, waits, now), 0)
     }
 
-    function test_claudeIsReadAtMostEveryFifteenMinutes() {
-        const now = Date.UTC(2027, 0, 15, 9, 0)
-        compare(Logic.nextReadMs("claude", now), now + 15 * 60 * 1000)
-        compare(Logic.nextReadMs("codex", now), 0)
+    function test_otherRateLimitsWaitAsAsked() {
+        const limited = { provider_id: "codex", failure_kind: "rate_limited", retry_at: iso(60 * 1000) }
+        compare(Logic.nextReadMs(limited, {}, now), now + 60 * 1000)
+        limited.retry_at = null
+        compare(Logic.nextReadMs(limited, undefined, now), now + 5 * 60 * 1000)
+        compare(Logic.nextReadMs({ provider_id: "codex", failure_kind: "transient" }, {}, now), 0)
     }
 
     function test_aNewSignInEndsARateLimitWait() {
