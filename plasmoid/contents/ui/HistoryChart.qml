@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import "UsageLogic.js" as Logic
-import "ProviderCatalog.js" as Catalog
 
 // A tool's limits over the chosen stretch of time, one line per limit.
 Rectangle {
@@ -23,7 +22,9 @@ Rectangle {
         return {
             kind: quota.kind,
             readings: readings,
-            color: Logic.seriesColor(Catalog.metricIndex(chart.providerId, quota.kind), chart.darkSurface),
+            color: Logic.limitColor(
+                quota.kind, Logic.limitSeries(chart.providerId, quota.kind), root.limitColors, chart.darkSurface
+            ),
             points: Logic.chartPoints(readings, chart.startMs, chart.endMs, root.usageMode)
         }
     })

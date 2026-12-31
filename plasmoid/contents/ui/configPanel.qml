@@ -176,7 +176,7 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             Layout.maximumWidth: page.textWidth
             visible: page.hasChart
-            text: i18n("Peaks show when a limit was being used; the busiest moment fills the height. The layer over them shows how much is left or used, from 0 to 100%.")
+            text: i18n("Peaks show when tokens were being used; the busiest moment fills the height. The lines over them show how much of the session and of the week is left or used, from 0 to 100%. Choose them and their colors under Line Chart.")
             wrapMode: Text.WordWrap
             opacity: 0.7
         }

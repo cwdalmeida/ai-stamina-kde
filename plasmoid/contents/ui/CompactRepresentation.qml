@@ -73,12 +73,18 @@ MouseArea {
                 id: group
                 required property var modelData
                 readonly property bool showsLabels: group.modelData.readings.length > 1
-                // One chart per tool keeps the panel short: its first percentage.
-                readonly property var chartReading: Logic.hasPanelChart(root.panelStyle)
-                    ? group.modelData.readings.find(item => item.type === "percentage") || null
-                    : null
+                // The limits this tool's chart follows, and the ones drawn as lines.
+                readonly property var limits: Logic.hasPanelChart(root.panelStyle)
+                    ? Logic.chartLimits(
+                        group.modelData.provider, root.history[group.modelData.provider_id], group.modelData.readings)
+                    : []
+                readonly property var lines: Logic.shownLimits(group.limits, root.showSession, root.showWeekly)
+                readonly property bool hasChart: group.limits.length > 0 && (root.showTokens || group.lines.length > 0)
                 // Tools without a percentage to chart keep their numbers.
-                readonly property bool chartOnly: root.panelStyle === "chart" && group.chartReading !== null
+                readonly property bool chartOnly: root.panelStyle === "chart" && group.hasChart
+                // A chart alone has no number to say that nothing could be read.
+                readonly property bool warns: group.modelData.stale
+                    || (group.chartOnly && group.modelData.readings.length === 0)
                 readonly property string iconSide: Logic.chartSide(root.iconPosition, compactRoot.vertical)
                 readonly property string nameSide: Logic.chartSide(root.namePosition, compactRoot.vertical)
                 readonly property bool stacked: group.iconSide === "top" || group.iconSide === "bottom"
@@ -87,12 +93,12 @@ MouseArea {
                     ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
                 readonly property bool hasName: root.showNames || group.resetText !== ""
                 // On another side of the chart than the icon.
-                readonly property bool nameApart: group.hasName && group.chartReading !== null
+                readonly property bool nameApart: group.hasName && group.hasChart
                     && group.nameSide !== group.iconSide
-                readonly property bool nameUpright: group.chartReading !== null && !group.nameStacked
+                readonly property bool nameUpright: group.hasChart && !group.nameStacked
                     && compactRoot.height >= Kirigami.Units.gridUnit * 3
                 // Above or below a chart, a smaller icon leaves it more height.
-                readonly property int iconSize: group.stacked && !compactRoot.vertical && group.chartReading !== null
+                readonly property int iconSize: group.stacked && !compactRoot.vertical && group.hasChart
                     ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
 
                 // The chart is in the middle of a cross, with a cell on each side.
@@ -130,7 +136,7 @@ MouseArea {
                         // below a chart they would take too much of it.
                         readonly property bool oneLine: !compactRoot.vertical && !name.upright
                             && root.showNames && name.showsReset
-                            && (group.nameStacked && group.chartReading !== null
+                            && (group.nameStacked && group.hasChart
                                 ? compactRoot.height < Kirigami.Units.gridUnit * 4
                                 : compactRoot.height < name.nameHeight + name.resetHeight)
                         readonly property real textLength: name.oneLine
@@ -200,7 +206,7 @@ MouseArea {
                     id: heading
                     // Without icon and texts, a chart alone keeps no gap beside it.
                     readonly property bool hasContent: root.showIcons
-                        || (group.hasName && !group.nameApart) || !group.chartOnly || group.modelData.stale
+                        || (group.hasName && !group.nameApart) || !group.chartOnly || group.warns
                     visible: heading.hasContent
                     Layout.row: group.sideRow(group.iconSide)
                     Layout.column: group.sideColumn(group.iconSide)
@@ -229,7 +235,7 @@ MouseArea {
                     }
 
                     PlasmaComponents.Label {
-                        visible: group.modelData.readings.length === 0
+                        visible: !group.chartOnly && group.modelData.readings.length === 0
                         text: "—"
                         font.bold: true
                         opacity: 0.7
@@ -307,7 +313,7 @@ MouseArea {
                     }
 
                     Kirigami.Icon {
-                        visible: group.modelData.stale
+                        visible: group.warns
                         source: "data-warning"
                         Layout.preferredWidth: compactRoot.markSize
                         Layout.preferredHeight: compactRoot.markSize
@@ -327,7 +333,7 @@ MouseArea {
                 }
 
                 Loader {
-                    active: group.chartReading !== null
+                    active: group.hasChart
                     visible: active
                     Layout.row: 1
                     Layout.column: 1
@@ -340,29 +346,48 @@ MouseArea {
                             - (group.nameApart && group.nameStacked ? apartName.implicitHeight + group.rowSpacing : 0))
                     sourceComponent: Item {
                         id: layers
-                        readonly property var readings:
-                            (root.history[group.modelData.provider_id] || {})[group.chartReading.metric] || []
+                        readonly property var history: root.history[group.modelData.provider_id] || {}
+                        readonly property real highestUsed: Logic.highestUsed(group.modelData.provider, group.limits)
 
-                        // When it was used, as peaks.
+                        // When tokens were used, as peaks.
                         UsageArea {
+                            readonly property int slices: Math.max(Math.round(width / 2), 2)
+                            // Undefined for a tool without token counts.
+                            readonly property var tokens: root.tokens !== null
+                                ? root.tokens[group.modelData.provider_id]
+                                : Logic.TOKEN_PROVIDERS.indexOf(group.modelData.provider_id) >= 0 ? [] : undefined
                             anchors.fill: parent
+                            visible: root.showTokens
                             lineColor: Logic.peakColor(
-                                root.peakColor, Logic.severity(group.chartReading.rawUsed),
-                                root.barColor(group.chartReading.rawUsed), compactRoot.darkSurface
+                                root.peakColor, Logic.severity(layers.highestUsed),
+                                root.barColor(layers.highestUsed), compactRoot.darkSurface
                             )
-                            points: Logic.consumptionPoints(
-                                layers.readings, root.now, root.panelMinutes, Math.max(Math.round(width / 2), 2)
-                            )
+                            points: tokens !== undefined
+                                ? Logic.tokenPoints(tokens, root.now, root.panelMinutes, slices)
+                                : Logic.consumptionPoints(
+                                    layers.history[group.limits[0]] || [], root.now, root.panelMinutes, slices)
                         }
-                        // How much was left or used, from 0 to 100%.
-                        UsageArea {
-                            anchors.fill: parent
-                            showsBaseline: false
-                            fillOpacity: 0.2
-                            lineColor: Logic.levelColor(root.levelColor, compactRoot.darkSurface)
-                            points: Logic.chartPoints(
-                                layers.readings, root.now - root.panelMinutes * 60 * 1000, root.now, root.usageMode
-                            )
+                        // How much of the session and of the week was left or used,
+                        // from 0 to 100%. Only the session is filled, so the two
+                        // differ in more than color.
+                        Repeater {
+                            model: group.lines
+
+                            delegate: UsageArea {
+                                required property string modelData
+                                readonly property bool weekly: modelData === "weekly"
+                                anchors.fill: parent
+                                showsBaseline: !root.showTokens
+                                lineWidth: weekly ? 2 : 1
+                                fillOpacity: weekly ? 0 : 0.2
+                                lineColor: Logic.limitColor(
+                                    weekly ? "weekly" : "session", weekly ? 1 : 0, root.limitColors, compactRoot.darkSurface
+                                )
+                                points: Logic.chartPoints(
+                                    layers.history[modelData] || [], root.now - root.panelMinutes * 60 * 1000,
+                                    root.now, root.usageMode
+                                )
+                            }
                         }
                     }
                 }

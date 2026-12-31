@@ -32,6 +32,16 @@ and for every widget on the computer; a reading shown from that file is marked
 stored login file changes, since a new sign-in starts a fresh budget. If the
 file can't be saved, the widget keeps the wait in memory.
 
+The panel chart's token usage makes no request. Every 15 seconds the widget runs
+the helper with `--tokens`, which reads the session files of Claude Code
+(`assistant` lines, `message.usage`) and Codex (`token_count` events,
+`last_token_usage`) from their end back to the start of the chart. Tokens read
+from the cache are left out. Claude Code repeats a count on each part of an
+answer, and Codex copies earlier events into continued sessions, so each answer
+counts once. The refresh reports folders moved with `CLAUDE_CONFIG_DIR` or
+`CODEX_HOME` in the login shell as `folders`. Other tools' peaks show how fast
+their first charted limit went.
+
 The settings page reads the
 widget's own readings instead of starting a second helper, so it never races
 a token refresh or skips a wait.

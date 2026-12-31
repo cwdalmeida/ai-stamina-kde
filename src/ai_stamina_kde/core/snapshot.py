@@ -23,6 +23,10 @@ SCHEMA_VERSION = 2
 RESET_DETAIL_PROVIDERS = ("claude", "codex")
 # Providers whose rate-limit wait ends early when their stored login changes.
 LOGIN_TAG_PROVIDERS = ("claude",)
+# Where Claude Code and Codex keep their files, when not in the usual place.
+# The widget hands these back to `--tokens`, which runs too often to start a
+# login shell for them every time.
+FOLDER_VARIABLES = ("CLAUDE_CONFIG_DIR", "CODEX_HOME")
 
 
 def _utc_now() -> datetime:
@@ -263,7 +267,11 @@ def collect_snapshot(
         (provider_id for provider_id in login_tag_providers if provider_id in installed),
         environment,
     )
-    return build_snapshot(usages, installed_provider_ids=installed, tags=tags)
+    snapshot = build_snapshot(usages, installed_provider_ids=installed, tags=tags)
+    snapshot["folders"] = {
+        name: value for name in FOLDER_VARIABLES if (value := environment.value(name))
+    }
+    return snapshot
 
 
 def catalog_snapshot() -> dict:
