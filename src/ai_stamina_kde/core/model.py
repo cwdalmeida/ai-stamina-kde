@@ -172,6 +172,17 @@ class ResetDetail:
 
 
 @dataclass
+class Refusal:
+    """Which request was answered with a ``429``, and the wait it asked for.
+
+    ``retry_after`` is the header as sent, or ``None`` without one.
+    """
+
+    request: str
+    retry_after: Optional[str]
+
+
+@dataclass
 class ProviderUsage:
     provider_id: str
     display_name: str
@@ -186,6 +197,7 @@ class ProviderUsage:
     retry_at: Optional[datetime] = None
     resets: Optional[UsageResets] = None
     reset_detail: Optional[ResetDetail] = None
+    refusal: Optional[Refusal] = None
 
     def session_percent(self) -> Optional[float]:
         for w in self.windows:

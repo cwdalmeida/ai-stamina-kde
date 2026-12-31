@@ -138,52 +138,42 @@ def grants_provider(credentials, store, getter, **options):
     )
 
 
-def test_a_throttled_grants_read_falls_back_to_a_plain_read(tmp_path):
+@pytest.mark.parametrize("grants, headers, refusal", [
+    (True, {"Retry-After": "120"}, {"request": "reset_grants", "retry_after": "120"}),
+    (False, {"Retry-After": "120"}, {"request": "usage", "retry_after": "120"}),
+    (False, {}, {"request": "usage", "retry_after": None}),
+])
+def test_a_refused_read_is_not_repeated_and_says_what_was_refused(
+    tmp_path, grants, headers, refusal
+):
     credentials, store, _ = stored_credentials(tmp_path)
-    getter = Recorder(response({}, 429, {"Retry-After": "120"}), response(usage_body()))
-    usage = grants_provider(credentials, store, getter).fetch()
-    assert getter.urls == [USAGE_WITH_RESET_GRANTS_URL, USAGE_URL]
-    assert usage.status == ProviderStatus.OK
-    assert usage.failure_kind is None
-    assert [window.kind for window in usage.windows][:2] == ["session", "weekly"]
-    assert usage.resets is None
-    assert provider_dict(usage)["reset_detail"] == GRANTS_THROTTLED
-
-
-def test_a_throttled_plain_read_after_the_grants_still_waits(tmp_path):
-    credentials, store, _ = stored_credentials(tmp_path)
-    getter = Recorder(response({}, 429), response({}, 429, {"Retry-After": "120"}))
-    usage = grants_provider(credentials, store, getter).fetch()
-    assert getter.urls == [USAGE_WITH_RESET_GRANTS_URL, USAGE_URL]
-    assert usage.status == ProviderStatus.RATE_LIMITED
+    getter = Recorder(response({}, 429, headers))
+    usage = ClaudeProvider(
+        credentials, getter=getter, auth_store=store, now=lambda: NOW, read_reset_grants=grants,
+    ).fetch()
+    assert getter.urls == [USAGE_WITH_RESET_GRANTS_URL if grants else USAGE_URL]
     assert usage.failure_kind == FailureKind.RATE_LIMITED
-    assert usage.retry_at == NOW + timedelta(seconds=120)
-    assert provider_dict(usage)["reset_detail"] == GRANTS_THROTTLED
+    assert usage.retry_at == NOW + timedelta(seconds=120 if headers else 300)
+    result = provider_dict(usage)
+    assert result["refusal"] == refusal
+    assert result["reset_detail"] == (GRANTS_THROTTLED if grants else None)
 
 
-def test_the_read_after_a_refresh_stays_plain_once_the_grants_were_throttled(tmp_path):
-    credentials, store, _ = stored_credentials(tmp_path)
-    getter = Recorder(response({}, 429), response({}, 401), response(usage_body()))
-    poster = Recorder(response({
-        "access_token": "fresh-access",
-        "refresh_token": "fresh-refresh",
-        "expires_in": 3600,
-    }))
-    usage = grants_provider(credentials, store, getter, json_poster=poster).fetch()
-    assert getter.urls == [USAGE_WITH_RESET_GRANTS_URL, USAGE_URL, USAGE_URL]
-    assert len(poster.calls) == 1
-    assert usage.status == ProviderStatus.OK
-    assert provider_dict(usage)["reset_detail"] == GRANTS_THROTTLED
+def test_a_new_login_is_read_without_the_grants_the_old_one_was_refused(tmp_path):
+    credentials, store, path = stored_credentials(tmp_path)
 
+    def refused(*args, **kwargs):
+        document = json.loads(path.read_text())
+        document["claudeAiOauth"]["accessToken"] = "another-login"
+        path.write_text(json.dumps(document))
+        return response({}, 429)
 
-def test_a_failure_after_a_throttled_grants_read_still_postpones_them(tmp_path):
-    credentials, store, _ = stored_credentials(tmp_path)
-    getter = Recorder(response({}, 429), OSError("offline"))
+    getter = Recorder(refused, response(usage_body()))
     usage = grants_provider(credentials, store, getter).fetch()
     assert getter.urls == [USAGE_WITH_RESET_GRANTS_URL, USAGE_URL]
-    assert usage.status == ProviderStatus.ERROR
-    assert usage.failure_kind == FailureKind.TRANSIENT
+    assert usage.status == ProviderStatus.OK
     assert provider_dict(usage)["reset_detail"] == GRANTS_THROTTLED
+    assert "refusal" not in provider_dict(usage)
 
 
 def test_windows_carry_their_start_for_the_pace_forecast(tmp_path):

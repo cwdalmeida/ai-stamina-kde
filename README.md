@@ -208,7 +208,8 @@ status and failure classification, available metrics, quota windows with
 their start and any early run-out forecast, billing usage, banked resets, and
 reset or retry times. It never contains credentials. `--reset-details` lets
 the widget read Claude's reset grants and the Codex reset list, which it asks
-for at most hourly. `--login-tags=claude` reports a tag that changes when
+for at most hourly; with `--pace`, grants Anthropic refused wait a day.
+`--login-tags=claude` reports a tag that changes when
 Claude Code's stored login does, without contacting Anthropic.
 
 The widget adds `--pace` to each refresh: Claude is then read at most every 30

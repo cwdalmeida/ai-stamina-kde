@@ -9,7 +9,13 @@ import pytest
 from ai_stamina_kde import cli
 from ai_stamina_kde.core import history, pacing
 from ai_stamina_kde.core.auth import ClaudeAuthStore
-from ai_stamina_kde.core.model import FailureKind, ProviderStatus, ProviderUsage, UsageWindow
+from ai_stamina_kde.core.model import (
+    FailureKind,
+    ProviderStatus,
+    ProviderUsage,
+    Refusal,
+    UsageWindow,
+)
 from ai_stamina_kde.core.snapshot import build_snapshot
 from helpers import environment
 
@@ -25,13 +31,14 @@ def usage(provider_id="claude", used=20.0, at=NOW):
     )
 
 
-def failure(kind, retry_at=None):
+def failure(kind, retry_at=None, refusal=None):
     status = (
         ProviderStatus.RATE_LIMITED if kind is FailureKind.RATE_LIMITED else ProviderStatus.ERROR
     )
     return ProviderUsage(
         provider_id="claude", display_name="claude", icon="", plan=None,
         status=status, error_message="failed", failure_kind=kind, retry_at=retry_at,
+        refusal=refusal,
     )
 
 
@@ -46,9 +53,12 @@ class Widget:
         self.now = NOW
         self.answer = usage()
         self.reads = []
+        self.details = []
 
-    def collector(self, *, provider_ids, environment, **options):
+    def collector(self, *, provider_ids, environment, reset_details, **options):
         self.reads.append(provider_ids)
+        if "claude" in provider_ids:
+            self.details.append(list(reset_details))
         answers = [
             self.answer if provider_id == "claude" else usage(provider_id)
             for provider_id in provider_ids
@@ -65,7 +75,13 @@ class Widget:
             environment=environment({"CLAUDE_CONFIG_DIR": str(self.login.parent)}),
             now=lambda: self.now,
             collector=self.collector,
+            # A freshly started widget always asks for them.
+            reset_details=["claude", "codex"],
         )
+
+    @property
+    def refusals(self):
+        return json.loads(self.path.read_text())["providers"]["claude"]["refusals"]
 
     def claude_code_reads(self, at, used=25.0, account="me", signed_in="me"):
         """Claude Code asks for its usage itself, and keeps the answer."""
@@ -176,6 +192,50 @@ def test_consecutive_rate_limits_wait_from_half_an_hour_up_to_an_hour(widget):
     widget.now += 30 * MINUTE
     payload = widget.refresh(answer=failure(FailureKind.RATE_LIMITED))
     assert wait_of(payload, widget.now) == 30 * MINUTE
+
+
+def test_refused_reset_grants_are_left_out_for_a_day(widget):
+    refused = failure(FailureKind.RATE_LIMITED, refusal=Refusal("reset_grants", "3600"))
+    widget.refresh(answer=refused)
+    logged = [{"at": NOW.isoformat(), "request": "reset_grants", "retry_after": "3600"}]
+    assert widget.refusals == logged
+
+    # The usage alone, so the grants can't get every other read refused.
+    widget.refresh(60 * MINUTE, usage())
+    widget.refresh(22 * 60 * MINUTE)
+    widget.refresh(60 * MINUTE)
+    assert widget.details == [["claude", "codex"], ["codex"], ["codex"], ["claude", "codex"]]
+    # Good readings keep the log.
+    assert widget.refusals == logged
+
+
+def test_the_read_after_any_rate_limit_asks_for_the_usage_alone(widget):
+    widget.refresh(answer=failure(FailureKind.RATE_LIMITED, refusal=Refusal("usage", None)))
+    widget.refresh(60 * MINUTE, usage())
+    widget.refresh(60 * MINUTE)
+    assert widget.details == [["claude", "codex"], ["codex"], ["claude", "codex"]]
+
+
+def test_only_the_last_refusals_are_kept(widget):
+    for index in range(pacing.REFUSALS_KEPT + 2):
+        widget.refresh(
+            60 * MINUTE, failure(FailureKind.RATE_LIMITED, refusal=Refusal("usage", str(index)))
+        )
+    widget.claude_code_reads(widget.now + MINUTE)
+    widget.refresh(31 * MINUTE, usage())
+    kept = [refusal["retry_after"] for refusal in widget.refusals]
+    assert kept == [str(index) for index in range(2, pacing.REFUSALS_KEPT + 2)]
+
+
+def test_a_wait_saved_before_refusals_were_kept_still_holds(widget):
+    widget.refresh(answer=failure(FailureKind.RATE_LIMITED))
+    saved = json.loads(widget.path.read_text())
+    del saved["providers"]["claude"]["refusals"]
+    widget.path.write_text(json.dumps(saved))
+    widget.refresh(MINUTE)
+    assert widget.claude_reads == 1
+    widget.refresh(60 * MINUTE, usage())
+    assert widget.details[-1] == ["codex"] and widget.refusals == []
 
 
 def used_percent(payload):

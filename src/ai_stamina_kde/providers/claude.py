@@ -21,6 +21,7 @@ from ..core.model import (
     FailureKind,
     ProviderStatus,
     ProviderUsage,
+    Refusal,
     ResetDetail,
     UsageResets,
     UsageWindow,
@@ -41,9 +42,12 @@ USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 # included. Anthropic throttles this variant when it is polled, so the widget
 # asks for it instead of the plain read at most once an hour.
 USAGE_WITH_RESET_GRANTS_URL = USAGE_URL + "?cedar_ember=1"
-# Marks a read whose grants Anthropic throttled. The usage was read again
-# without them, so the widget keeps the grants it had and asks again in an hour.
+# Marks a read whose grants Anthropic throttled, so the widget keeps the grants
+# it had and asks again later.
 GRANTS_THROTTLED = "claude_grants_throttled"
+# What a refused read had asked for.
+REFUSED_USAGE = "usage"
+REFUSED_GRANTS = "reset_grants"
 # Anthropic shows reset grants only to a recent Claude Code on its CLI surface.
 CLAUDE_CODE_VERSION = "2.1.318"
 USER_AGENT = f"claude-cli/{CLAUDE_CODE_VERSION} (external, cli)"
@@ -153,6 +157,7 @@ class ClaudeProvider:
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._read_reset_grants = read_reset_grants
         self._grants_throttled = False
+        self._refused = REFUSED_USAGE
 
     def is_configured(self) -> bool:
         return self._creds is not None
@@ -160,8 +165,7 @@ class ClaudeProvider:
     def fetch(self) -> ProviderUsage:
         usage = self._fetch_reloading()
         if self._grants_throttled and usage.reset_detail is None:
-            # Whatever followed the throttled grants read, the widget waits
-            # an hour before asking for them again.
+            # Even when a new login was read after it.
             return replace(usage, reset_detail=ResetDetail(GRANTS_THROTTLED, None))
         return usage
 
@@ -252,12 +256,17 @@ class ClaudeProvider:
             raise _CredentialsChanged()
 
         if response.status == 429:
-            return rate_limited(
+            retry_after = response.header("retry-after")
+            limited = rate_limited(
                 PROVIDER_ID,
                 DISPLAY,
                 ICON,
                 "Claude is rate limited. Try again later.",
-                retry_datetime(response.header("retry-after"), self._utc_now()),
+                retry_datetime(retry_after, self._utc_now()),
+            )
+            return replace(
+                limited,
+                refusal=Refusal(self._refused, retry_after[:64] if retry_after else None),
             )
         if not 200 <= response.status < 300:
             return errored(
@@ -401,12 +410,11 @@ class ClaudeProvider:
                 USAGE_WITH_RESET_GRANTS_URL if reads_grants else USAGE_URL,
                 headers=headers,
             )
-            if reads_grants and response.status == 429:
-                # Anthropic limits the grants read on its own. Postpone only
-                # the grants, and read the usage again without them; the
-                # rate limit counts only when this read is limited too.
-                self._grants_throttled = True
-                response = self._get(USAGE_URL, headers=headers)
+            if response.status == 429:
+                # Asking again right away, without the grants, would be a second
+                # request during the limit. The next read leaves them out.
+                self._refused = REFUSED_GRANTS if reads_grants else REFUSED_USAGE
+                self._grants_throttled = self._grants_throttled or reads_grants
             return response, None
         except Exception:
             return None, errored(PROVIDER_ID, DISPLAY, ICON, "Claude could not be reached.")
