@@ -131,12 +131,6 @@ function metric(providerId, metricId) {
     return null
 }
 
-// A metric's place in its provider's list, or -1.
-function metricIndex(providerId, metricId) {
-    const provider = byId(providerId)
-    return provider ? provider.metrics.findIndex(item => item.id === metricId) : -1
-}
-
 function providerIds() {
     const result = []
     for (let index = 0; index < providers.length; index++)

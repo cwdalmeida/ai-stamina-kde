@@ -331,9 +331,11 @@ const MAX_HISTORY_MINUTES = 7 * 24 * 60
 const DEFAULT_HISTORY_MINUTES = 10
 // A Claude or Codex session: long enough for the panel to show its peaks.
 const DEFAULT_PANEL_MINUTES = 5 * 60
-// Neighbors stay apart for color-blind readers in this order.
-const SERIES_LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
-const SERIES_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"]
+// Neighbors stay apart for color-blind readers in this order, and so do the
+// panel's three charts: the session, the week, and the last one for peaks.
+const SERIES_LIGHT = ["#257de0", "#00b894", "#f2a600", "#ee7ab8", "#f47230"]
+const SERIES_DARK = ["#338ced", "#00a888", "#d28e05", "#e04a98", "#e76624"]
+const PEAK_SERIES = 4
 
 function historyMinutes(value, fallback) {
     const minutes = Math.round(Number(value))
@@ -387,16 +389,32 @@ function numberFromText(text, fallback) {
     return digits.length > 0 ? Number(digits) : fallback
 }
 
-// By the metric's place in the catalog, so a limit keeps its color when
-// another one appears or goes away.
 function seriesColor(index, dark) {
     const colors = dark ? SERIES_DARK : SERIES_LIGHT
     return colors[Math.max(index, 0) % colors.length]
 }
 
-// Whether a color would be taken for the series' blue.
-function isBlue(color) {
-    return color.hslSaturation > 0.2 && color.hslHue > 0.5 && color.hslHue < 0.7
+// A limit's place among the colors. The session and the week have the same
+// ones for every tool, and the others follow in the catalog's order, so a
+// limit keeps its color when another one appears or goes away.
+function limitSeries(providerId, metricId) {
+    const shared = ["session", "weekly"]
+    if (shared.indexOf(metricId) >= 0)
+        return shared.indexOf(metricId)
+    const provider = Catalog.byId(providerId)
+    const ids = provider ? provider.metrics.map(metric => metric.id) : []
+    const others = ids.filter(id => shared.indexOf(id) < 0)
+    return Math.max(others.indexOf(metricId), 0) + (others.length < ids.length ? shared.length : 0)
+}
+
+// `chosen` holds the colors picked in the settings, by metric.
+function limitColor(metricId, series, chosen, dark) {
+    return customColor(chosen[metricId]) || seriesColor(series, dark)
+}
+
+// Whether a color would be taken for the session's blue or the week's green.
+function isLimitColor(color) {
+    return color.hslSaturation > 0.2 && color.hslHue > 0.3 && color.hslHue < 0.7
 }
 
 // A chosen "#rrggbb" color, or "" for the automatic one.
@@ -405,17 +423,55 @@ function customColor(value) {
 }
 
 // The panel chart's peaks. Near a limit they warn in the bar's color, whatever
-// was chosen. The automatic one is the bar's color too, or orange when that is
-// as blue as the layer above.
+// was chosen. The automatic one is the bar's color too, or orange when that
+// looks like one of the lines above.
 function peakColor(custom, severity, barColor, dark) {
     if (severity === "normal" && customColor(custom) !== "")
         return custom
-    return isBlue(barColor) ? seriesColor(1, dark) : barColor
+    return isLimitColor(barColor) ? seriesColor(PEAK_SERIES, dark) : barColor
 }
 
-// The panel chart's layer of how much is left or used.
-function levelColor(custom, dark) {
-    return customColor(custom) || seriesColor(0, dark)
+// The tools whose tokens the helper finds on this computer.
+const TOKEN_PROVIDERS = ["claude", "codex"]
+
+// The limits a tool's panel chart follows: the session and the week, or the
+// first percentage in the panel for a tool with neither. During a wait without
+// a reading, the history still has them; after signing out, nothing is drawn.
+function chartLimits(provider, history, readings) {
+    if (!provider || provider.failure_kind === "authentication")
+        return []
+    const live = (provider.windows || []).map(window => window.kind)
+    const known = live.length > 0 ? live : Object.keys(history || {})
+    const limits = ["session", "weekly"].filter(id => known.indexOf(id) >= 0)
+    if (limits.length > 0)
+        return limits
+    const first = readings.find(item => item.type === "percentage")
+    return first ? [first.metric] : []
+}
+
+// The ones drawn as lines. A limit that is neither goes with the session.
+function shownLimits(limits, showSession, showWeekly) {
+    return limits.filter(id => id === "weekly" ? showWeekly : showSession)
+}
+
+// The most used of a tool's charted limits, which colors its peaks.
+function highestUsed(provider, limits) {
+    return Math.max(0, ...limits.map(id => {
+        const window = windowFor(provider, id)
+        return window ? Number(window.used_percent) : 0
+    }))
+}
+
+function shellQuoted(text) {
+    return "'" + String(text).replace(/'/g, "'\\''") + "'"
+}
+
+// `folders` are the tools' own folders, where the helper's last refresh found
+// them moved.
+function tokensCommand(providerIds, minutes, folders) {
+    const moved = Object.keys(folders || {}).map(name => name + "=" + shellQuoted(folders[name]))
+    return (moved.length > 0 ? "env " + moved.join(" ") + " " : "")
+        + "python3 -m ai_stamina_kde --tokens=" + providerIds.join(",") + " --tokens-minutes=" + minutes
 }
 
 function interpolated(before, after, ms) {
@@ -455,17 +511,44 @@ function chartPoints(readings, startMs, endMs, usageMode) {
     return result
 }
 
-// How much of a limit was used in each of `count` equal slices of the last
-// `minutes`, as {x, y} from 0 to 1 where 1 is the busiest slice. What was used
-// between two readings is spread evenly over the time between them, and a drop
-// is a reset, not use. Slices start at fixed times, so peaks move with the
-// clock without changing shape.
+// The last `minutes` in `count` equal slices. They start at fixed times, so
+// peaks move with the clock without changing shape.
+function timeSlices(nowMs, minutes, count) {
+    const size = minutes * 60 * 1000 / count
+    return { size: size, startMs: (Math.ceil(nowMs / size) - count) * size, used: new Array(count).fill(0) }
+}
+
+// Slices as {x, y} from 0 to 1, where 1 is the busiest one.
+function peakPoints(slices) {
+    const busiest = Math.max(...slices)
+    return slices.map((used, slice) => ({
+        x: slice / (slices.length - 1),
+        y: busiest > 0 ? used / busiest : 0
+    }))
+}
+
+// Tokens ([seconds, tokens]) used in each slice of the last `minutes`. An
+// answer's tokens are counted when it ends, so its neighbors share them:
+// a quarter each, which makes a peak out of what would be a needle.
+function tokenPoints(tokens, nowMs, minutes, count) {
+    const { size, startMs, used } = timeSlices(nowMs, minutes, count)
+    for (const [seconds, amount] of tokens) {
+        const slice = Math.floor((seconds * 1000 - startMs) / size)
+        for (const [index, share] of [[slice - 1, 0.25], [slice, 0.5], [slice + 1, 0.25]]) {
+            if (index >= 0 && index < count)
+                used[index] += amount * share
+        }
+    }
+    return peakPoints(used)
+}
+
+// How much of a limit was used in each slice of the last `minutes`, for tools
+// without token counts. What was used between two readings is spread evenly
+// over the time between them, and a drop is a reset, not use.
 function consumptionPoints(readings, nowMs, minutes, count) {
     if (readings.length === 0)
         return []
-    const size = minutes * 60 * 1000 / count
-    const startMs = (Math.ceil(nowMs / size) - count) * size
-    const slices = new Array(count).fill(0)
+    const { size, startMs, used: slices } = timeSlices(nowMs, minutes, count)
     for (let index = 1; index < readings.length; index++) {
         const from = readings[index - 1][0] * 1000
         const to = readings[index][0] * 1000
@@ -480,11 +563,7 @@ function consumptionPoints(readings, nowMs, minutes, count) {
             slices[slice] += used * Math.max(shared, 0) / (to - from)
         }
     }
-    const busiest = Math.max(...slices)
-    return slices.map((used, slice) => ({
-        x: slice / (count - 1),
-        y: busiest > 0 ? used / busiest : 0
-    }))
+    return peakPoints(slices)
 }
 
 // The reading time closest to `ms` in any line between two moments, or -1.

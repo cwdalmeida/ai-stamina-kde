@@ -3,7 +3,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
-import org.kde.kquickcontrols as KQuickControls
 import org.kde.plasma.plasmoid
 import "Translations.js" as Translations
 import "UsageLogic.js" as Logic
@@ -19,11 +18,20 @@ KCM.SimpleKCM {
     property string cfg_peakColorDefault: ""
     property string cfg_levelColor: ""
     property string cfg_levelColorDefault: ""
+    property string cfg_weeklyColor: ""
+    property string cfg_weeklyColorDefault: ""
+    property bool cfg_showTokens: true
+    property bool cfg_showTokensDefault: true
+    property bool cfg_showSession: true
+    property bool cfg_showSessionDefault: true
+    property bool cfg_showWeekly: true
+    property bool cfg_showWeeklyDefault: true
 
     readonly property string language: Translations.resolved(Plasmoid.configuration.language, Qt.locale().uiLanguages)
     readonly property bool darkSurface: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor)
         === Kirigami.ColorUtils.Dark
     readonly property bool hasPanelChart: page.cfg_usageHistory && Logic.hasPanelChart(Plasmoid.configuration.panelStyle)
+    readonly property bool showsUsed: Plasmoid.configuration.usageMode === "used"
     // The form lays descriptions out on one line unless they are told to wrap.
     readonly property real textWidth: Math.min(page.width * 0.75, Kirigami.Units.gridUnit * 32)
 
@@ -68,49 +76,53 @@ KCM.SimpleKCM {
 
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Panel chart colors")
+            Kirigami.FormData.label: i18n("Charts in the panel")
         }
 
-        RowLayout {
+        ChartRow {
             Kirigami.FormData.label: i18n("Token usage:")
-            spacing: Kirigami.Units.smallSpacing
-
-            KQuickControls.ColorButton {
-                showAlphaChannel: false
-                dialogTitle: i18n("Choose a color")
-                color: Logic.customColor(page.cfg_peakColor) || Logic.peakColor("", "normal", Kirigami.Theme.highlightColor, page.darkSurface)
-                onAccepted: chosen => page.cfg_peakColor = chosen.toString()
-            }
-            QQC2.Button {
-                text: i18n("Automatic")
-                icon.name: "edit-undo"
-                enabled: page.cfg_peakColor !== ""
-                onClicked: page.cfg_peakColor = ""
-                QQC2.ToolTip.text: i18n("Use the automatic color")
-                QQC2.ToolTip.visible: hovered
-                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-            }
+            page: page
+            shown: page.cfg_showTokens
+            chosenColor: Logic.customColor(page.cfg_peakColor)
+            automaticColor: Logic.peakColor("", "normal", Kirigami.Theme.highlightColor, page.darkSurface)
+            onShownToggled: shown => page.cfg_showTokens = shown
+            onColorChosen: color => page.cfg_peakColor = color
         }
 
-        RowLayout {
-            Kirigami.FormData.label: Plasmoid.configuration.usageMode === "used" ? i18n("How much is used:") : i18n("How much is left:")
-            spacing: Kirigami.Units.smallSpacing
+        ChartRow {
+            Kirigami.FormData.label: page.showsUsed ? i18n("Used in the session:") : i18n("Left in the session:")
+            page: page
+            shown: page.cfg_showSession
+            chosenColor: Logic.customColor(page.cfg_levelColor)
+            automaticColor: Logic.limitColor("session", 0, {}, page.darkSurface)
+            onShownToggled: shown => page.cfg_showSession = shown
+            onColorChosen: color => page.cfg_levelColor = color
+        }
 
-            KQuickControls.ColorButton {
-                showAlphaChannel: false
-                dialogTitle: i18n("Choose a color")
-                color: Logic.customColor(page.cfg_levelColor) || Logic.levelColor("", page.darkSurface)
-                onAccepted: chosen => page.cfg_levelColor = chosen.toString()
-            }
-            QQC2.Button {
-                text: i18n("Automatic")
-                icon.name: "edit-undo"
-                enabled: page.cfg_levelColor !== ""
-                onClicked: page.cfg_levelColor = ""
-                QQC2.ToolTip.text: i18n("Use the automatic color")
-                QQC2.ToolTip.visible: hovered
-                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-            }
+        ChartRow {
+            Kirigami.FormData.label: page.showsUsed ? i18n("Used in the week:") : i18n("Left in the week:")
+            page: page
+            shown: page.cfg_showWeekly
+            chosenColor: Logic.customColor(page.cfg_weeklyColor)
+            automaticColor: Logic.limitColor("weekly", 1, {}, page.darkSurface)
+            onShownToggled: shown => page.cfg_showWeekly = shown
+            onColorChosen: color => page.cfg_weeklyColor = color
+        }
+
+        QQC2.Label {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.textWidth
+            text: i18n("The popup's line chart uses the same session and weekly colors.")
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+        }
+
+        QQC2.Label {
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.textWidth
+            text: i18n("For Claude Code and Codex, token usage comes from their session files on this computer, every 15 seconds. Only times and token counts are taken from them.")
+            wrapMode: Text.WordWrap
+            opacity: 0.7
         }
 
         QQC2.Label {
@@ -125,7 +137,7 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             Layout.maximumWidth: page.textWidth
             visible: !page.hasPanelChart
-            text: i18n("These colors appear when the panel style has a chart. Choose one under Panel.")
+            text: i18n("These charts appear when the panel style has a chart. Choose one under Panel.")
             wrapMode: Text.WordWrap
             opacity: 0.7
         }

@@ -319,17 +319,78 @@ TestCase {
             compare(Logic.customColor(invalid), "")
         compare(Logic.peakColor("#00ff00", "normal", blue, true), "#00ff00")
         compare(Logic.peakColor("#00ff00", "critical", red, true), red)
-        compare(Logic.peakColor("", "normal", blue, true), Logic.seriesColor(1, true))
-        compare(Logic.levelColor("#00ff00", true), "#00ff00")
-        compare(Logic.levelColor("", false), Logic.seriesColor(0, false))
+        compare(Logic.peakColor("", "normal", blue, true), Logic.seriesColor(4, true))
+        const chosen = { session: "#00ff00", weekly: "" }
+        compare(Logic.limitColor("session", 0, chosen, true), "#00ff00")
+        compare(Logic.limitColor("weekly", 1, chosen, false), Logic.seriesColor(1, false))
+        compare(Logic.limitColor("sonnet", 2, chosen, false), Logic.seriesColor(2, false))
     }
 
-    function test_blueIsRecognized() {
-        verify(Logic.isBlue(Qt.color("#3daee9")))
-        verify(Logic.isBlue(Qt.color("#257de0")))
-        verify(!Logic.isBlue(Qt.color("#cc5e3d")))
-        verify(!Logic.isBlue(Qt.color("#da4453")))
-        verify(!Logic.isBlue(Qt.color("#808080")))
+    function test_theLinesColorsAreRecognized() {
+        for (const taken of ["#3daee9", "#257de0", "#00b894", "#27ae60"])
+            verify(Logic.isLimitColor(Qt.color(taken)))
+        for (const free of ["#cc5e3d", "#da4453", "#808080"])
+            verify(!Logic.isLimitColor(Qt.color(free)))
+    }
+
+    function test_theSessionAndTheWeekHaveTheSameColorsForEveryTool() {
+        for (const provider of Catalog.providers) {
+            const ids = provider.metrics.map(metric => metric.id)
+            const series = ids.map(id => Logic.limitSeries(provider.provider_id, id))
+            compare(new Set(series).size, ids.length)
+            if (ids.includes("session"))
+                compare(series[ids.indexOf("session")], 0)
+            if (ids.includes("weekly"))
+                compare(series[ids.indexOf("weekly")], 1)
+        }
+        compare(Logic.limitSeries("cursor", "total_usage"), 0)
+        compare(Logic.limitSeries("zai", "daily"), 2)
+    }
+
+    function test_thePanelChartFollowsTheSessionAndTheWeek() {
+        const window = kind => ({ kind: kind, used_percent: kind === "weekly" ? 70 : 20 })
+        const live = { windows: [window("weekly"), window("sonnet"), window("session")] }
+        // Whatever the panel's numbers are.
+        const limits = Logic.chartLimits(live, {}, [{ type: "percentage", metric: "sonnet" }])
+        compare(limits, ["session", "weekly"])
+        compare(Logic.highestUsed(live, limits), 70)
+        compare(Logic.highestUsed(null, limits), 0)
+        compare(Logic.shownLimits(limits, true, false), ["session"])
+        compare(Logic.shownLimits(limits, false, true), ["weekly"])
+
+        // Without either, the first percentage in the panel goes with the session.
+        const cursor = Logic.chartLimits(
+            { windows: [window("total_usage")] }, {},
+            [{ type: "money", metric: "extra_usage" }, { type: "percentage", metric: "total_usage" }])
+        compare(cursor, ["total_usage"])
+        compare(Logic.shownLimits(cursor, true, false), cursor)
+        compare(Logic.shownLimits(cursor, false, true), [])
+    }
+
+    function test_aWaitKeepsTheChartAndSigningOutRemovesIt() {
+        const history = { session: [[1, 20]], weekly: [[1, 9]] }
+        const limited = { failure_kind: "rate_limited", windows: [] }
+        compare(Logic.chartLimits(limited, history, []), ["session", "weekly"])
+        compare(Logic.chartLimits(limited, undefined, []), [])
+        compare(Logic.chartLimits({ failure_kind: "authentication", windows: [] }, history, []), [])
+        compare(Logic.chartLimits(null, history, []), [])
+    }
+
+    function test_tokensBecomePeaks() {
+        const seconds = minutes => (now + minutes * 60000) / 1000
+        // Six ten-minute slices; the first answer is from before them.
+        const points = Logic.tokenPoints(
+            [[seconds(-200), 999], [seconds(-35), 100], [seconds(-34), 100], [seconds(-5), 100]], now, 60, 6)
+        compare(points.map(point => point.y), [0, 0.5, 1, 0.5, 0.25, 0.5])
+        compare([points[0].x, points[5].x], [0, 1])
+        compare(Logic.tokenPoints([], now, 60, 3).map(point => point.y), [0, 0, 0])
+    }
+
+    function test_tokensAreCountedInMovedFolders() {
+        compare(Logic.tokensCommand(["claude", "codex"], 60, {}),
+                "python3 -m ai_stamina_kde --tokens=claude,codex --tokens-minutes=60")
+        compare(Logic.tokensCommand(["codex"], 5, { CODEX_HOME: "/a b/it's $HOME" }),
+                "env CODEX_HOME='/a b/it'\\''s $HOME' python3 -m ai_stamina_kde --tokens=codex --tokens-minutes=5")
     }
 
     function test_chartPointerReadsTheNearestReading() {

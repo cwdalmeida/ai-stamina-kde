@@ -62,6 +62,18 @@
         <entry name="levelColor" type="String">
             <default></default>
         </entry>
+        <entry name="weeklyColor" type="String">
+            <default></default>
+        </entry>
+        <entry name="showTokens" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showSession" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showWeekly" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="refreshInterval" type="Int">
             <default>300</default>
         </entry>

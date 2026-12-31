@@ -9,10 +9,12 @@ Item {
 
     property var points: []
     property color lineColor: Kirigami.Theme.highlightColor
+    property real lineWidth: 1
+    // 0 leaves only the line.
     property real fillOpacity: 0.4
     property bool showsBaseline: true
     readonly property var line: area.points.map(point => Qt.point(
-        point.x * area.width, 0.5 + (1 - point.y) * (area.height - 1)
+        point.x * area.width, area.lineWidth / 2 + (1 - point.y) * (area.height - area.lineWidth)
     ))
 
     Rectangle {
@@ -43,7 +45,7 @@ Item {
         }
         ShapePath {
             strokeColor: area.lineColor
-            strokeWidth: 1
+            strokeWidth: area.lineWidth
             fillColor: "transparent"
             joinStyle: ShapePath.RoundJoin
 

@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
-from .core import history, pacing, share
+from .core import history, pacing, share, tokens
 from .core.catalog import PROVIDER_IDS
 from .core.snapshot import (
     LOGIN_TAG_PROVIDERS,
@@ -76,6 +76,22 @@ def parser() -> argparse.ArgumentParser:
         "--history-remove",
         action="store_true",
         help="Delete the line chart's history.",
+    )
+    result.add_argument(
+        "--tokens",
+        metavar="IDS",
+        help=(
+            "Print only the tokens these providers (claude, codex) used lately on "
+            "this computer, from their local session files. Takes times and token "
+            "counts from them, and makes no request."
+        ),
+    )
+    result.add_argument(
+        "--tokens-minutes",
+        metavar="MINUTES",
+        type=int,
+        default=300,
+        help="How far back --tokens goes (300 by default, seven days at most).",
     )
     sharing = result.add_argument_group(
         "sharing",
@@ -165,7 +181,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Couldn't save the shared reading: {error}", file=sys.stderr)
             return 1
         return 0
-    if args.check_update:
+    if args.tokens is not None:
+        payload = {
+            "schema_version": 2,
+            "tokens": tokens.collect(
+                _provider_ids(args.tokens, argument_parser, tokens.TOKEN_PROVIDERS),
+                args.tokens_minutes,
+            ),
+        }
+    elif args.check_update:
         payload = {
             "schema_version": 2,
             "update": check_for_update(__version__),

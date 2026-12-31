@@ -39,6 +39,11 @@ PlasmoidItem {
     // The line chart's readings by provider and metric, as the helper keeps
     // them, and a deletion waiting for the refresh that may still save them.
     property var history: ({})
+    // Tokens used lately on this computer, by provider, in memory only. Null
+    // until the first count; a provider without one has no local files.
+    property var tokens: null
+    // Where Claude Code and Codex keep their files, when it's not the usual place.
+    property var toolFolders: ({})
     property bool historyRemovalQueued: false
     // Countdowns and forecasts are re-evaluated against this clock.
     property double now: Date.now()
@@ -65,7 +70,14 @@ PlasmoidItem {
     readonly property bool showNames: Plasmoid.configuration.showNames === true
     readonly property bool showSessionReset: Plasmoid.configuration.showSessionReset === true
     readonly property string peakColor: Logic.customColor(Plasmoid.configuration.peakColor)
-    readonly property string levelColor: Logic.customColor(Plasmoid.configuration.levelColor)
+    // The colors chosen for limits, here and in the popup's line chart.
+    readonly property var limitColors: ({
+        "session": Plasmoid.configuration.levelColor,
+        "weekly": Plasmoid.configuration.weeklyColor
+    })
+    readonly property bool showTokens: Plasmoid.configuration.showTokens !== false
+    readonly property bool showSession: Plasmoid.configuration.showSession !== false
+    readonly property bool showWeekly: Plasmoid.configuration.showWeekly !== false
     readonly property int chartWidth: Logic.chartWidth(Plasmoid.configuration.chartWidth)
     readonly property int chartHeight: Logic.chartHeight(Plasmoid.configuration.chartHeight)
     readonly property string panelStyle: Logic.panelStyle(
@@ -127,6 +139,13 @@ PlasmoidItem {
         }
         return result
     }
+
+    // The tools in the panel whose tokens its charts show, as text so that it
+    // only changes when they do.
+    readonly property string tokenProviders: root.hasData && root.showTokens && Logic.hasPanelChart(root.panelStyle)
+        ? root.compactGroups.map(group => group.provider_id)
+            .filter(providerId => Logic.TOKEN_PROVIDERS.indexOf(providerId) >= 0).join(",")
+        : ""
 
     // These stand in for KDE's functions of the same names here and in every
     // component inside, so texts follow the widget's Language setting.
@@ -403,12 +422,21 @@ PlasmoidItem {
         }
         if (payload.history && root.usageHistory)
             root.history = payload.history
+        root.toolFolders = payload.folders || {}
         root.hasData = true
         root.lastError = ""
         root.lastUpdate = new Date()
         root.now = Date.now()
         if (waits.lifted.length > 0)
             Qt.callLater(root.refresh)
+    }
+
+    // Counts the tokens in the tools' files, which costs no request, so the
+    // chart follows them between refreshes.
+    function readTokens() {
+        if (root.tokenProviders !== "" && tokenSource.connectedSources.length === 0)
+            tokenSource.connectSource(
+                Logic.tokensCommand(root.tokenProviders.split(","), root.panelMinutes, root.toolFolders))
     }
 
     // MARK: - Sharing
@@ -521,6 +549,18 @@ PlasmoidItem {
     }
 
     Plasma5Support.DataSource {
+        id: tokenSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            tokenSource.disconnectSource(source)
+            // Without a count, the peaks follow the percentages instead.
+            root.tokens = Logic.parseJson((data["stdout"] || "").toString(), {}).tokens || {}
+            root.now = Date.now()
+        }
+    }
+
+    Plasma5Support.DataSource {
         id: shareSource
         engine: "executable"
         connectedSources: []
@@ -551,6 +591,14 @@ PlasmoidItem {
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()
+    }
+
+    Timer {
+        interval: 15 * 1000
+        running: root.tokenProviders !== ""
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.readTokens()
     }
 
     Timer {
@@ -606,6 +654,8 @@ PlasmoidItem {
     }
 
     onTrackedProvidersChanged: root.refresh()
+    onTokenProvidersChanged: root.readTokens()
+    onPanelMinutesChanged: root.readTokens()
     onUsageSharingChanged: {
         if (root.usageSharing)
             root.refresh()

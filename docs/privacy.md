@@ -17,8 +17,8 @@ Usage snapshots, stale readings, banked-reset details, and rate-limit
 cooldowns live only in the Plasma widget process, which shares them with its
 own settings page in memory. They disappear when Plasma
 restarts, except for Claude's, described next. Session forecasts are worked out from the current reading alone. AI
-Stamina does not read local chat transcripts, and keeps usage history only for
-the line chart described below, when you turn it on.
+Stamina keeps usage history only for the line chart described below, when you
+turn it on.
 Resets are shown read-only and never redeemed.
 
 **Claude's wait** is always saved, because reading Claude again right after a
@@ -38,6 +38,16 @@ else. The folder is created with mode `0700` and the file with `0600`. Readings
 older than seven days are dropped at the next one, and turning the line chart
 off deletes the file. Removing the widget while it's on leaves the file; delete
 it with `python3 -m ai_stamina_kde --history-remove`.
+
+**Token usage in the panel chart** comes from the session files Claude Code and
+Codex keep on this computer: `projects` in `~/.claude` (or `$CLAUDE_CONFIG_DIR`),
+and `sessions` and `archived_sessions` in `~/.codex` (or `$CODEX_HOME`). Those
+files also hold your conversations. The helper opens the ones changed within the
+chart's time span and takes from each answer only its time, its ID, to count it
+once, and its token counts. It prints sums of tokens by time for the widget,
+which keeps them in memory. Nothing from these files is saved, logged, shared
+with other apps, or sent anywhere. They are read only while the panel has a chart
+with **Token usage** on, which it is unless you turn it off under **Line Chart**.
 
 **Share with other apps** also saves a reading outside the widget's memory,
 and it's off until you turn it on. Then the helper also saves the latest

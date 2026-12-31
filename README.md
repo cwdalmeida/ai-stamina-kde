@@ -116,8 +116,13 @@ visible and says what to do.
   tool and any of its limits in the panel. A single limit shows just its
   number, several get tiny labels, and `↻2` counts banked resets.
 - **Bars, rings, and charts in the panel.** Draw a small bar or ring with each
-  percentage, or a chart like Plasma's system monitors. Its peaks show when a
-  limit was being used, and a layer over them shows how much was left or used.
+  percentage, or a chart like Plasma's system monitors. It draws three charts in
+  one: token usage as peaks, how much of the session is left or used, and how
+  much of the week. Show the ones you want, each in its own color.
+- **Token usage as it happens.** For Claude Code and Codex, the peaks come from
+  the token counts in their session files on this computer, every 15 seconds and
+  without contacting anyone. Work on other computers or on the web shows up only
+  in the percentages.
 - **Line chart in the popup.** Follow each tool's limits over any period from
   two minutes to seven days.
 - **Calm about failures.** A temporary error or a rate limit keeps the last
@@ -138,7 +143,7 @@ Right-click the widget and choose **Configure AI Stamina…**.
 | --- | --- |
 | **General** | Language, left or used, how often to refresh, sharing, updates, and removing the widget |
 | **Panel** | Style, tool icons and names, and the time until the session resets. With a chart: where the icon and the name go, its time span, width, and height |
-| **Line Chart** | The history and the popup chart's time span, and the two colors of the panel chart |
+| **Line Chart** | The history and the popup chart's time span, and which charts the panel draws and their colors: token usage, session, and week |
 | **Tools** | Which tools to track, which limits the panel shows, and their order |
 
 Good to know:
@@ -148,7 +153,11 @@ Good to know:
 - Panel styles with a chart, and the line chart, need a history saved on this
   computer. It is off until you choose one of them, holds seven days of
   percentages, and is deleted when you turn the line chart off.
-- Panel chart colors you choose still turn orange or red near a limit.
+- A token usage color you choose still turns orange or red near a limit.
+- The session and weekly colors are the same in the panel and in the popup.
+- The panel charts the session and the week whichever limits you select under
+  **Tools**, which picks the numbers. A tool with neither charts its first
+  selected limit.
 - In a vertical panel, left and right of the chart become above and below, and
   the chart takes the width the panel has.
 - When a selected limit is missing, such as Claude's session on accounts
@@ -186,6 +195,7 @@ ai-stamina-kde --share-only --share-order=claude,codex --share-mode=used
 ai-stamina-kde --share-remove
 ai-stamina-kde --providers=claude,codex --history
 ai-stamina-kde --history-remove
+ai-stamina-kde --tokens=claude,codex --tokens-minutes=60
 ```
 
 The JSON v2 response includes the provider catalog, detected provider IDs,
@@ -211,6 +221,10 @@ it.
 With the line chart on, the widget adds `--history`: the helper saves the
 refresh's percentages and includes the last seven days in the JSON as
 `history`. `--history-remove` deletes them.
+
+`--tokens` prints only the tokens Claude Code and Codex used lately on this
+computer, as `[seconds, tokens]` pairs, without reading a login or using the
+network. Tokens read again from the cache are left out.
 
 ## FAQ
 
@@ -296,6 +310,10 @@ desktop's language. The widget's own language setting doesn't reach them.
   last Claude one, saved with its wait so a restart doesn't ask Anthropic again.
   Two options you turn on yourself save more: sharing keeps the latest reading,
   and the history keeps seven days of percentages.
+- **Your conversations stay unread.** Claude Code's and Codex's session files
+  hold them beside the token counts the panel chart uses. The helper takes only
+  times and counts from them, and saves neither. Turn off **Token usage** under
+  **Line Chart** and it doesn't open them.
 - **Two small caches.** Access tokens AI Stamina renewed itself for Antigravity
   and the Cursor CLI are kept in `$XDG_CACHE_HOME/ai-stamina-kde`, readable by
   your user only.
