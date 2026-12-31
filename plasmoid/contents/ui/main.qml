@@ -51,7 +51,7 @@ PlasmoidItem {
     // The widget's own copy. Plasma's lists show the one install.sh adds to the
     // icon theme, which metadata.json names.
     readonly property string widgetIcon: Qt.resolvedUrl("../images/ai-stamina.png")
-    readonly property string version: "0.2.1"
+    readonly property string version: "0.3.0"
     readonly property string language: Translations.resolved(
         Plasmoid.configuration.language, Qt.locale().uiLanguages
     )
