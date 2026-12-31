@@ -80,6 +80,9 @@ ColumnLayout {
 
     GridLayout {
         Layout.fillWidth: true
+        // Layouts fill the height by default. When the notice above keeps showing
+        // after a refresh, the tiles would stretch and push the chart down.
+        Layout.fillHeight: false
         visible: section.windows.length > 0
         columns: 2
         columnSpacing: Kirigami.Units.smallSpacing
