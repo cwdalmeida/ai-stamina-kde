@@ -122,6 +122,9 @@ visible and says what to do.
   two minutes to seven days.
 - **Calm about failures.** A temporary error or a rate limit keeps the last
   reading visible and marks it, and the widget waits before asking again.
+  Claude Code is read at most every 30 minutes, whatever the refresh setting,
+  because Anthropic blocks frequent reads for up to an hour. The wait holds
+  after Plasma restarts.
 - **Native.** Plasma components and Kirigami throughout, in light and dark,
   with your accent color and locale's number and currency format.
 
@@ -176,6 +179,7 @@ ai-stamina-kde --json
 ai-stamina-kde --providers=claude,codex
 ai-stamina-kde --providers=claude,codex --reset-details=claude,codex
 ai-stamina-kde --providers=codex --login-tags=claude
+ai-stamina-kde --providers=claude,codex --pace
 ai-stamina-kde --catalog
 ai-stamina-kde --check-update
 ai-stamina-kde --share-only --share-order=claude,codex --share-mode=used
@@ -191,6 +195,11 @@ reset or retry times. It never contains credentials. `--reset-details` lets
 the widget read Claude's reset grants and the Codex reset list, which it asks
 for at most hourly. `--login-tags=claude` reports a tag that changes when
 Claude Code's stored login does, without contacting Anthropic.
+
+The widget adds `--pace` to each refresh: Claude is then read at most every 30
+minutes, and not during a rate-limit wait. Until it may be read again, the JSON
+has its saved reading, marked `held`, and `waits` says when that is. Without
+`--pace`, every run contacts Anthropic and counts toward the same limit.
 
 With sharing on, the widget adds `--share` and its settings (`--share-order`,
 `--share-panel`, `--share-mode`, `--share-interval`) to each refresh, and the
@@ -283,9 +292,10 @@ desktop's language. The widget's own language setting doesn't reach them.
   widget never asks for a key, a password, or an account.
 - **No analytics.** Besides the providers you track, the widget only contacts
   GitHub, once a day, to look for a new release.
-- **In memory by default.** Readings disappear when Plasma restarts. Only two
-  options you turn on yourself save them: sharing keeps the latest reading, and
-  the history keeps seven days of percentages.
+- **In memory by default.** Readings disappear when Plasma restarts, except the
+  last Claude one, saved with its wait so a restart doesn't ask Anthropic again.
+  Two options you turn on yourself save more: sharing keeps the latest reading,
+  and the history keeps seven days of percentages.
 - **Two small caches.** Access tokens AI Stamina renewed itself for Antigravity
   and the Cursor CLI are kept in `$XDG_CACHE_HOME/ai-stamina-kde`, readable by
   your user only.

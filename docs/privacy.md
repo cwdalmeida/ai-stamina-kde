@@ -16,10 +16,20 @@ printed.
 Usage snapshots, stale readings, banked-reset details, and rate-limit
 cooldowns live only in the Plasma widget process, which shares them with its
 own settings page in memory. They disappear when Plasma
-restarts. Session forecasts are worked out from the current reading alone. AI
+restarts, except for Claude's, described next. Session forecasts are worked out from the current reading alone. AI
 Stamina does not read local chat transcripts, and keeps usage history only for
 the line chart described below, when you turn it on.
 Resets are shown read-only and never redeemed.
+
+**Claude's wait** is always saved, because reading Claude again right after a
+restart can lead Anthropic to block usage reads for an hour. The helper keeps
+one file, `$XDG_STATE_HOME/ai-stamina-kde/waits.json` (`~/.local/state` by
+default), with when Claude may be read next, the login tag described below, the
+last failure, and the last Claude reading: plan, percentages, reset times, extra
+usage, and banked resets. It never holds a token, key, account ID or email. The
+folder is created with mode `0700` and the file with `0600`, and each reading
+replaces the one before. Removing the widget leaves the file, which is safe to
+delete.
 
 **Line chart** is off until you turn it on. Then the helper adds each good
 reading to `$XDG_STATE_HOME/ai-stamina-kde/history.json` (`~/.local/state` by

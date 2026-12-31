@@ -78,17 +78,17 @@ function migratedTracked(tracked, fromVersion) {
     return result
 }
 
-// Five minutes, doubling with each consecutive limit, up to an hour.
-function backoffMs(strikes) {
-    const doublings = Math.min(Math.max(strikes - 1, 0), 4)
-    return Math.min(300 * Math.pow(2, doublings), 3600) * 1000
-}
-
-// Anthropic answers frequent usage reads with an hour of 429s, so Claude is
-// read at most every 15 minutes, and other tools at every refresh. When a
-// tool read now may be read again, or 0 when it isn't paced.
-function nextReadMs(providerId, nowMs) {
-    return providerId === "claude" ? nowMs + 15 * 60 * 1000 : 0
+// When a tool read now may be read again, or 0 for the next refresh. The
+// helper decides that for Claude, and saves it so a restart doesn't end the
+// wait. Any other rate limit waits as asked, or five minutes.
+function nextReadMs(result, waits, nowMs) {
+    const wait = Date.parse((waits || {})[result.provider_id])
+    if (isFinite(wait))
+        return wait
+    if (result.failure_kind !== "rate_limited")
+        return 0
+    const retry = Date.parse(result.retry_at)
+    return isFinite(retry) ? retry : nowMs + 5 * MINUTE_MS
 }
 
 // Ends a rate-limit wait whose stored login changed since it began: signing in
@@ -427,7 +427,7 @@ function interpolated(before, after, ms) {
 // Readings ([seconds, used percent], oldest first) between two moments as
 // {x, y} from 0 to 1. A line already running at the start enters at the edge,
 // and the last reading holds until the end, as the widget keeps showing it:
-// Claude is read every 15 minutes, which a shorter period would often miss.
+// Claude is read every 30 minutes, which a shorter period would often miss.
 function chartPoints(readings, startMs, endMs, usageMode) {
     const result = []
     let last = null
