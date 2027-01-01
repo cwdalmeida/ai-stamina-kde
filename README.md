@@ -159,7 +159,8 @@ Good to know:
   computer. It is off until you choose one of them, holds seven days of
   percentages, and is deleted when you turn the line chart off.
 - A token usage color you choose still turns orange or red near a limit.
-- The session and weekly colors are the same in the panel and in the popup.
+- The session and weekly colors are the same in the panel and in the popup. With
+  a chart in the panel, the times until they reset have those colors too.
 - The panel charts the session and the week whichever limits you select under
   **Tools**, which picks the numbers. A tool with neither charts its first
   selected limit.
