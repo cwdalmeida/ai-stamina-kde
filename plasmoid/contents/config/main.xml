@@ -50,6 +50,9 @@
         <entry name="showSessionReset" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="showWeeklyReset" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="chartWidth" type="Int">
             <default>100</default>
         </entry>

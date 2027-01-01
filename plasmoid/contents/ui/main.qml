@@ -72,6 +72,7 @@ PlasmoidItem {
     readonly property bool showIcons: Plasmoid.configuration.showIcons !== false
     readonly property bool showNames: Plasmoid.configuration.showNames === true
     readonly property bool showSessionReset: Plasmoid.configuration.showSessionReset === true
+    readonly property bool showWeeklyReset: Plasmoid.configuration.showWeeklyReset === true
     readonly property string peakColor: Logic.customColor(Plasmoid.configuration.peakColor)
     // The colors chosen for limits, here and in the popup's line chart.
     readonly property var limitColors: ({
@@ -246,6 +247,14 @@ PlasmoidItem {
         if (parts.hours > 0)
             return i18nc("@label duration", "%1h %2m", parts.hours, parts.minutes)
         return i18nc("@label duration", "%1m", parts.minutes)
+    }
+
+    // The panel has little room, so minutes are "m" in every language.
+    function panelCountdownText(targetMs) {
+        const parts = Logic.countdown(targetMs, root.now)
+        if (!parts || parts.days > 0)
+            return root.countdownText(targetMs)
+        return (parts.hours > 0 ? parts.hours + "h " : "") + parts.minutes + "m"
     }
 
     function readingText(reading) {

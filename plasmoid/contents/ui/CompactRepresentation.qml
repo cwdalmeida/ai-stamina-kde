@@ -89,8 +89,20 @@ MouseArea {
                 readonly property string nameSide: Logic.chartSide(root.namePosition, compactRoot.vertical)
                 readonly property bool stacked: group.iconSide === "top" || group.iconSide === "bottom"
                 readonly property bool nameStacked: group.nameSide === "top" || group.nameSide === "bottom"
-                readonly property string resetText: root.showSessionReset
-                    ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
+                // The times until the limits reset, one on each line. The
+                // session's needs no label while it's the only one.
+                readonly property string resetText: {
+                    const provider = group.modelData.provider
+                    const session = root.showSessionReset
+                        ? root.panelCountdownText(Logic.limitResetAt(provider, "session", root.now)) : ""
+                    const week = root.showWeeklyReset
+                        ? root.panelCountdownText(Logic.limitResetAt(provider, "weekly", root.now)) : ""
+                    return [
+                        session && root.showWeeklyReset
+                            ? i18nc("@label time until the session resets, in the panel", "session: %1", session) : session,
+                        week ? i18nc("@label time until the week resets, in the panel", "week: %1", week) : ""
+                    ].filter(text => text !== "").join("\n")
+                }
                 readonly property bool hasName: root.showNames || group.resetText !== ""
                 // On another side of the chart than the icon.
                 readonly property bool nameApart: group.hasName && group.hasChart
@@ -114,7 +126,7 @@ MouseArea {
                 columnSpacing: group.chartOnly ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
                 rowSpacing: Kirigami.Units.smallSpacing / 2
 
-                // The name, and below it the time until the session resets.
+                // The name, and below it the times until the limits reset.
                 // Beside a chart they read upwards, which saves most of
                 // their width. A long name shrinks to the panel's height.
                 Component {
@@ -124,14 +136,25 @@ MouseArea {
                         id: name
                         readonly property bool upright: group.nameUpright
                         readonly property real room: compactRoot.height - Kirigami.Units.smallSpacing
-                        readonly property string resetText: group.resetText
-                        readonly property bool showsReset: name.resetText !== ""
+                        readonly property bool showsReset: group.resetText !== ""
+                        readonly property var resets: group.resetText.split("\n")
+                        // Two times share a line where it's long enough, and where
+                        // a second one has no height or would take the chart's.
+                        readonly property bool resetsJoined: name.resets.length > 1 && !compactRoot.vertical
+                            && (name.upright ? joinedMetrics.advanceWidth <= name.room
+                                : (group.nameStacked && group.hasChart)
+                                    || compactRoot.height < name.nameHeight + name.resetLineHeight * 2)
+                        readonly property string resetText: name.resets.join(name.resetsJoined ? " " : "\n")
                         // Measured apart from the labels, whose own size depends on
                         // the room they get. Layouts round sizes, hence the slack.
                         readonly property real nameLength: root.showNames ? Math.ceil(nameMetrics.advanceWidth) + 2 : 0
                         readonly property real nameHeight: root.showNames ? Math.ceil(nameMetrics.height) : 0
-                        readonly property real resetLength: name.showsReset ? Math.ceil(resetMetrics.advanceWidth) + 2 : 0
-                        readonly property real resetHeight: name.showsReset ? Math.ceil(resetMetrics.height) : 0
+                        readonly property real resetAdvance: name.resetsJoined ? joinedMetrics.advanceWidth
+                            : Math.max(resetMetrics.advanceWidth, secondResetMetrics.advanceWidth)
+                        readonly property real resetLength: name.showsReset ? Math.ceil(name.resetAdvance) + 2 : 0
+                        readonly property real resetLineHeight: Math.ceil(resetMetrics.height)
+                        readonly property real resetHeight: !name.showsReset ? 0
+                            : name.resetLineHeight * (name.resetsJoined ? 1 : name.resets.length)
                         // A thin panel has no height for two lines, and above or
                         // below a chart they would take too much of it.
                         readonly property bool oneLine: !compactRoot.vertical && !name.upright
@@ -155,7 +178,17 @@ MouseArea {
                         }
                         TextMetrics {
                             id: resetMetrics
-                            text: name.resetText
+                            text: name.resets[0]
+                            font: Kirigami.Theme.smallFont
+                        }
+                        TextMetrics {
+                            id: secondResetMetrics
+                            text: name.resets.length > 1 ? name.resets[1] : ""
+                            font: Kirigami.Theme.smallFont
+                        }
+                        TextMetrics {
+                            id: joinedMetrics
+                            text: name.resets.join(" ")
                             font: Kirigami.Theme.smallFont
                         }
                         Item {
@@ -196,7 +229,7 @@ MouseArea {
                                 minimumPointSize: 5
                                 // "3h…" would mislead: without room for all of it,
                                 // as in a narrow vertical panel, it stays hidden.
-                                opacity: name.upright || width >= Math.floor(resetMetrics.advanceWidth) ? 0.75 : 0
+                                opacity: name.upright || width >= Math.floor(name.resetAdvance) ? 0.75 : 0
                             }
                         }
                     }

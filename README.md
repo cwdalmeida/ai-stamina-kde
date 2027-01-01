@@ -147,7 +147,7 @@ Right-click the widget and choose **Configure AI Stamina…**.
 | Tab | What you can change |
 | --- | --- |
 | **General** | Language, left or used, how often to refresh, sharing, updates, and removing the widget |
-| **Panel** | Style, tool icons and names, and the time until the session resets. With a chart: where the icon and the name go, its time span, width, and height |
+| **Panel** | Style, tool icons and names, and the time until the session and the week reset. With a chart: where the icon and the name go, its time span, width, and height |
 | **Line Chart** | The history and the popup chart's time span, and which charts the panel draws and their colors: token usage, session, and week |
 | **Tools** | Which tools to track, which limits the panel shows, and their order |
 
