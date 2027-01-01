@@ -281,14 +281,16 @@ TestCase {
         compare(Logic.chartWidth(undefined), 100)
     }
 
-    function test_sessionResetNeedsARunningSession() {
+    function test_limitResetNeedsARunningWindow() {
         const reset = new Date(now + hour).toISOString()
         const provider = (kind, resetsAt) => ({ windows: [{ kind: kind, resets_at: resetsAt }] })
-        compare(Logic.sessionResetAt(provider("session", reset), now), Date.parse(reset))
-        verify(isNaN(Logic.sessionResetAt(provider("session", reset), now + hour)))
-        verify(isNaN(Logic.sessionResetAt(provider("session", null), now)))
-        verify(isNaN(Logic.sessionResetAt(provider("weekly", reset), now)))
-        verify(isNaN(Logic.sessionResetAt(null, now)))
+        for (const [kind, other] of [["session", "weekly"], ["weekly", "session"]]) {
+            compare(Logic.limitResetAt(provider(kind, reset), kind, now), Date.parse(reset))
+            verify(isNaN(Logic.limitResetAt(provider(kind, reset), kind, now + hour)))
+            verify(isNaN(Logic.limitResetAt(provider(kind, null), kind, now)))
+            verify(isNaN(Logic.limitResetAt(provider(other, reset), kind, now)))
+            verify(isNaN(Logic.limitResetAt(null, kind, now)))
+        }
         compare(Logic.countdown(NaN, now), null)
     }
 

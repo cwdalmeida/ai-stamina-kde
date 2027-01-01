@@ -89,9 +89,12 @@ MouseArea {
                 readonly property string nameSide: Logic.chartSide(root.namePosition, compactRoot.vertical)
                 readonly property bool stacked: group.iconSide === "top" || group.iconSide === "bottom"
                 readonly property bool nameStacked: group.nameSide === "top" || group.nameSide === "bottom"
-                readonly property string resetText: root.showSessionReset
-                    ? root.countdownText(Logic.sessionResetAt(group.modelData.provider, root.now)) : ""
-                readonly property bool hasName: root.showNames || group.resetText !== ""
+                // The times until the limits reset, as {text, color}.
+                readonly property var resets: [
+                    root.showSessionReset ? group.resetTime("session") : null,
+                    root.showWeeklyReset ? group.resetTime("weekly") : null
+                ].filter(item => item !== null)
+                readonly property bool hasName: root.showNames || group.resets.length > 0
                 // On another side of the chart than the icon.
                 readonly property bool nameApart: group.hasName && group.hasChart
                     && group.nameSide !== group.iconSide
@@ -100,6 +103,28 @@ MouseArea {
                 // Above or below a chart, a smaller icon leaves it more height.
                 readonly property int iconSize: group.stacked && !compactRoot.vertical && group.hasChart
                     ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
+
+                // A time has the color of its limit's line in the chart. Without
+                // that line a label says which limit it is, except for the
+                // session's while it's the only one.
+                function resetTime(metricId) {
+                    const time = root.panelCountdownText(
+                        Logic.limitResetAt(group.modelData.provider, metricId, root.now))
+                    if (time === "")
+                        return null
+                    if (group.lines.indexOf(metricId) >= 0) {
+                        const color = Logic.limitColor(
+                            metricId, Logic.limitSeries(group.modelData.provider_id, metricId),
+                            root.limitColors, compactRoot.darkSurface)
+                        // Letters are thinner than a line and need more contrast.
+                        return { text: time, color: String(
+                            Kirigami.ColorUtils.linearInterpolation(color, Kirigami.Theme.textColor, 0.25)) }
+                    }
+                    if (metricId === "weekly")
+                        return { text: i18nc("@label time until the week resets, in the panel", "week: %1", time), color: "" }
+                    return { text: root.showWeeklyReset
+                        ? i18nc("@label time until the session resets, in the panel", "session: %1", time) : time, color: "" }
+                }
 
                 // The chart is in the middle of a cross, with a cell on each side.
                 function sideRow(side) {
@@ -114,7 +139,7 @@ MouseArea {
                 columnSpacing: group.chartOnly ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
                 rowSpacing: Kirigami.Units.smallSpacing / 2
 
-                // The name, and below it the time until the session resets.
+                // The name, and below it the times until the limits reset.
                 // Beside a chart they read upwards, which saves most of
                 // their width. A long name shrinks to the panel's height.
                 Component {
@@ -124,14 +149,28 @@ MouseArea {
                         id: name
                         readonly property bool upright: group.nameUpright
                         readonly property real room: compactRoot.height - Kirigami.Units.smallSpacing
-                        readonly property string resetText: group.resetText
-                        readonly property bool showsReset: name.resetText !== ""
+                        readonly property bool showsReset: group.resets.length > 0
+                        readonly property bool colorsResets: group.resets.some(item => item.color !== "")
+                        readonly property string resetSeparator: name.colorsResets ? " · " : " "
+                        // Reading upwards, a line has the panel's height to itself.
+                        readonly property font resetFont: name.upright
+                            ? Kirigami.Theme.defaultFont : Kirigami.Theme.smallFont
+                        // Two times share a line where it's long enough, and where
+                        // a second one has no height or would take the chart's.
+                        readonly property bool resetsJoined: group.resets.length > 1 && !compactRoot.vertical
+                            && (name.upright ? joinedMetrics.advanceWidth <= name.room
+                                : (group.nameStacked && group.hasChart)
+                                    || compactRoot.height < name.nameHeight + name.resetLineHeight * 2)
                         // Measured apart from the labels, whose own size depends on
                         // the room they get. Layouts round sizes, hence the slack.
                         readonly property real nameLength: root.showNames ? Math.ceil(nameMetrics.advanceWidth) + 2 : 0
                         readonly property real nameHeight: root.showNames ? Math.ceil(nameMetrics.height) : 0
-                        readonly property real resetLength: name.showsReset ? Math.ceil(resetMetrics.advanceWidth) + 2 : 0
-                        readonly property real resetHeight: name.showsReset ? Math.ceil(resetMetrics.height) : 0
+                        readonly property real resetAdvance: name.resetsJoined ? joinedMetrics.advanceWidth
+                            : Math.max(resetMetrics.advanceWidth, secondResetMetrics.advanceWidth)
+                        readonly property real resetLength: name.showsReset ? Math.ceil(name.resetAdvance) + 2 : 0
+                        readonly property real resetLineHeight: Math.ceil(resetMetrics.height)
+                        readonly property real resetHeight: !name.showsReset ? 0
+                            : name.resetLineHeight * (name.resetsJoined ? 1 : group.resets.length)
                         // A thin panel has no height for two lines, and above or
                         // below a chart they would take too much of it.
                         readonly property bool oneLine: !compactRoot.vertical && !name.upright
@@ -155,8 +194,18 @@ MouseArea {
                         }
                         TextMetrics {
                             id: resetMetrics
-                            text: name.resetText
-                            font: Kirigami.Theme.smallFont
+                            text: name.showsReset ? group.resets[0].text : ""
+                            font: name.resetFont
+                        }
+                        TextMetrics {
+                            id: secondResetMetrics
+                            text: group.resets.length > 1 ? group.resets[1].text : ""
+                            font: name.resetFont
+                        }
+                        TextMetrics {
+                            id: joinedMetrics
+                            text: group.resets.map(item => item.text).join(name.resetSeparator)
+                            font: name.resetFont
                         }
                         Item {
                             id: lines
@@ -189,14 +238,18 @@ MouseArea {
                                 height: name.oneLine ? lines.height : name.resetHeight
                                 horizontalAlignment: name.upright ? Text.AlignHCenter : Text.AlignLeft
                                 verticalAlignment: Text.AlignVCenter
-                                text: name.resetText
-                                textFormat: Text.PlainText
-                                font: Kirigami.Theme.smallFont
+                                text: group.resets
+                                    .map(item => item.color !== ""
+                                        ? "<font color=\"" + item.color + "\">" + item.text + "</font>" : item.text)
+                                    .join(name.resetsJoined ? name.resetSeparator : "<br>")
+                                textFormat: Text.StyledText
+                                font: name.resetFont
                                 fontSizeMode: name.upright ? Text.HorizontalFit : Text.FixedSize
                                 minimumPointSize: 5
                                 // "3h…" would mislead: without room for all of it,
                                 // as in a narrow vertical panel, it stays hidden.
-                                opacity: name.upright || width >= Math.floor(resetMetrics.advanceWidth) ? 0.75 : 0
+                                opacity: !name.upright && width < Math.floor(name.resetAdvance) ? 0
+                                    : name.colorsResets ? 1 : 0.75
                             }
                         }
                     }

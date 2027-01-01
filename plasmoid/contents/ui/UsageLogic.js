@@ -224,9 +224,9 @@ function windowFor(provider, metricId) {
     return null
 }
 
-// When the current session resets, or NaN without one still running.
-function sessionResetAt(provider, nowMs) {
-    const window = windowFor(provider, "session")
+// When a limit's current window resets, or NaN without one still running.
+function limitResetAt(provider, metricId, nowMs) {
+    const window = windowFor(provider, metricId)
     const resetAt = window ? Date.parse(window.resets_at) : NaN
     return resetAt > nowMs ? resetAt : NaN
 }

@@ -27,6 +27,8 @@ KCM.SimpleKCM {
     property bool cfg_showNamesDefault: false
     property bool cfg_showSessionReset: false
     property bool cfg_showSessionResetDefault: false
+    property bool cfg_showWeeklyReset: false
+    property bool cfg_showWeeklyResetDefault: false
     property int cfg_chartWidth: 100
     property int cfg_chartWidthDefault: 100
     property int cfg_chartHeight: 90
@@ -103,6 +105,13 @@ KCM.SimpleKCM {
             onToggled: page.cfg_showSessionReset = checked
         }
 
+        QQC2.CheckBox {
+            Kirigami.FormData.label: i18n("Week:")
+            text: i18n("Show the time until the week resets, below the name")
+            checked: page.cfg_showWeeklyReset
+            onToggled: page.cfg_showWeeklyReset = checked
+        }
+
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
             visible: page.hasChart
@@ -123,8 +132,8 @@ KCM.SimpleKCM {
         QQC2.ComboBox {
             Kirigami.FormData.label: i18n("Name position:")
             visible: page.hasChart
-            // The time until the session resets goes with the name.
-            enabled: page.cfg_showNames || page.cfg_showSessionReset
+            // The times until the limits reset go with the name.
+            enabled: page.cfg_showNames || page.cfg_showSessionReset || page.cfg_showWeeklyReset
             textRole: "text"
             valueRole: "value"
             model: page.namePositionChoices
