@@ -7,6 +7,8 @@ foram reconstruídas dos releases e do histórico do Git.
 
 ## [Não lançado]
 
+## [0.4.0] - 2027-01-01
+
 ### Adicionado
 
 - Opção para mostrar no painel o tempo até a semana reiniciar. Com um gráfico, cada
@@ -76,7 +78,8 @@ recomeçou em 0.1.0, porque 2.2.1 era a versão do projeto original.
 
 - Nome e identificador próprios, que permitem instalar o widget ao lado do original.
 
-[Não lançado]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.3.0...main
+[Não lançado]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.4.0...main
+[0.4.0]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cwdalmeida/ai-stamina-kde/compare/v0.1.0...v0.2.0

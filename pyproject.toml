@@ -1,6 +1,6 @@
 [project]
 name = "ai-stamina-kde"
-version = "0.3.0"
+version = "0.4.0"
 description = "Native KDE Plasma 6 widget showing AI coding subscription usage"
 requires-python = ">=3.11"
 # The helper uses only the standard library.

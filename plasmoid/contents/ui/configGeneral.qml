@@ -19,7 +19,7 @@ KCM.SimpleKCM {
     property bool cfg_usageSharing: false
     property bool cfg_usageSharingDefault: false
 
-    readonly property string version: "0.3.0"
+    readonly property string version: "0.4.0"
     // Follows the choice before it is applied, as a preview.
     readonly property string language: Translations.resolved(page.cfg_language, Qt.locale().uiLanguages)
     property var updateInfo: null
