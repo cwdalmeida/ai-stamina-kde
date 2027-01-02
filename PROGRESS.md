@@ -6,40 +6,29 @@ dados pessoais nem credenciais.
 
 ## 1. Estado atual
 
-- **Versão:** 0.3.0 lançada. A `main` tem duas mudanças ainda não lançadas, #6 e #7.
-- **Branches ativas:** `chore/organize-repo` ([#8]) e `ci/qml-tests` ([#9]), ambas
-  criadas a partir de `c6ebb7e` e independentes entre si.
+- **Versão:** 0.4.0 preparada em `chore/release-0.4.0`, com o #6 e o #7. A tag
+  `v0.4.0` e o release no GitHub ainda não existem; o último lançado é o 0.3.0.
+- **Base:** `main` em `ba30cd7`, com a organização do repositório ([#8]) e os testes
+  QML no CI ([#9]) integrados.
 - **Testes locais em 2027-01-01:** pytest com 283 aprovados; QML com 47 aprovados;
-  `compileall` sem erros; `qmllint` do Qt 6 com os mesmos 337 avisos da `main`.
-- **CI:** funcionando desde 2027-01-01, quando o Actions foi habilitado. No #9, os
-  jobs de Python 3.11, Python 3.14 e QML passaram. A `main` ainda só roda o pytest.
+  `compileall` sem erros; `qmllint` do Qt 6 com 337 avisos já conhecidos.
+- **CI:** roda Python 3.11, Python 3.14 e QML em cada pull request e em cada push na
+  `main`. Passou em `ba30cd7`.
 
 ## 2. Trabalho em andamento
 
-### Organização do repositório ([#8])
+### Lançamento da 0.4.0
 
-Sem mudança de lógica.
-
-- **Concluído:** AGENTS.md, CLAUDE.md, PROGRESS.md, CHANGELOG.md e
-  docs/ARCHITECTURE.md criados; planos antigos movidos para docs/archive/; README.md
-  e .gitignore atualizados; comentários obsoletos sobre PySide6 corrigidos em
-  pyproject.toml e tests/conftest.py.
-- **Falta:** revisar e integrar à `main`.
-- **Não testado:** instalação com `scripts/install.sh` e o widget aberto no Plasma,
-  porque nenhum arquivo deles mudou.
-
-### Testes QML no CI ([#9])
-
-- **Concluído:** job `qml` em `.github/workflows/tests.yml`, que passou a se chamar
-  "Tests".
-- **Falta:** revisar e integrar à `main`.
+- **Concluído:** versão trocada nos seis arquivos e CHANGELOG.md fechado.
+- **Falta:** integrar o pull request, criar a tag e publicar o release.
+- **Não testado:** instalação com `scripts/install.sh` e o widget aberto no Plasma.
 
 ## 3. Próximo passo
 
-1. Conferir se o CI passou no [#8] e no [#9], revisar e integrar os dois à `main`, em
-   qualquer ordem.
-2. Depois dos merges, confirmar que o CI passou na `main` e atualizar este arquivo.
-3. Decidir com o mantenedor quando lançar a próxima versão, com o #6 e o #7.
+1. Testar a 0.4.0 no Plasma e integrar o pull request de lançamento.
+2. Com a confirmação do mantenedor, criar a tag `v0.4.0` no commit integrado e
+   publicar o release. Se for em outro dia, corrigir antes a data no CHANGELOG.md.
+3. Atualizar este arquivo.
 
 ## 4. Bloqueios, problemas conhecidos e tentativas descartadas
 
@@ -66,6 +55,7 @@ Sem mudança de lógica.
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | Claude Code | `chore/organize-repo`, sobre `c6ebb7e` | Auditoria e organização do repositório | Revisar e integrar a branch; habilitar o CI |
 | 2027-01-01 | Claude Code | `ci/qml-tests`, sobre `c6ebb7e` | Testes QML no CI, depois de o mantenedor habilitar o Actions | Revisar e integrar o #8 e o #9 |
+| 2027-01-01 | Claude Code | `chore/release-0.4.0`, sobre `ba30cd7` | #8 e #9 integrados; 0.4.0 preparada | Testar no Plasma, integrar e publicar o release |
 
 [#8]: https://github.com/cwdalmeida/ai-stamina-kde/pull/8
 [#9]: https://github.com/cwdalmeida/ai-stamina-kde/pull/9
