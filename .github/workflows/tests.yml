@@ -1,4 +1,4 @@
-name: Python tests
+name: Tests
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -31,3 +31,19 @@ jobs:
 
       - name: Run tests
         run: QT_QPA_PLATFORM=offscreen python -m pytest
+
+  qml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Qt's test runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qttest
+
+      - name: Run tests
+        run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/qml
