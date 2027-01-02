@@ -6,29 +6,25 @@ dados pessoais nem credenciais.
 
 ## 1. Estado atual
 
-- **Versão:** 0.4.0 preparada em `chore/release-0.4.0`, com o #6 e o #7. A tag
-  `v0.4.0` e o release no GitHub ainda não existem; o último lançado é o 0.3.0.
-- **Base:** `main` em `ba30cd7`, com a organização do repositório ([#8]) e os testes
-  QML no CI ([#9]) integrados.
-- **Testes locais em 2027-01-01:** pytest com 283 aprovados; QML com 47 aprovados;
-  `compileall` sem erros; `qmllint` do Qt 6 com 337 avisos já conhecidos.
+- **Versão:** 0.4.0, lançada em 2027-01-01 com a tag `v0.4.0` em `0175af2`. Não há
+  mudanças do widget à espera de lançamento.
+- **Branch ativa:** nenhuma. Crie a próxima a partir da `main`.
+- **Testes em 2027-01-01:** pytest com 283 aprovados; QML com 47 aprovados;
+  `compileall` sem erros; `qmllint` do Qt 6 com 337 avisos já conhecidos. O
+  mantenedor testou a 0.4.0 no Plasma.
 - **CI:** roda Python 3.11, Python 3.14 e QML em cada pull request e em cada push na
-  `main`. Passou em `ba30cd7`.
+  `main`. Passou em `0175af2`.
 
 ## 2. Trabalho em andamento
 
-### Lançamento da 0.4.0
-
-- **Concluído:** versão trocada nos seis arquivos e CHANGELOG.md fechado.
-- **Falta:** integrar o pull request, criar a tag e publicar o release.
-- **Não testado:** instalação com `scripts/install.sh` e o widget aberto no Plasma.
+Nada em andamento.
 
 ## 3. Próximo passo
 
-1. Testar a 0.4.0 no Plasma e integrar o pull request de lançamento.
-2. Com a confirmação do mantenedor, criar a tag `v0.4.0` no commit integrado e
-   publicar o release. Se for em outro dia, corrigir antes a data no CHANGELOG.md.
-3. Atualizar este arquivo.
+Não há tarefa definida; combine a próxima com o mantenedor. Sugestões:
+
+1. Criar um teste que confira se a versão coincide nos seis arquivos.
+2. Buscar revisão de falantes nativos para espanhol, francês e alemão.
 
 ## 4. Bloqueios, problemas conhecidos e tentativas descartadas
 
@@ -46,8 +42,7 @@ dados pessoais nem credenciais.
   docs/privacy.md e docs/provider-contracts.md continuam em inglês.
 - Só o Claude Code precisa de arquivo-ponte. O Codex lê o AGENTS.md diretamente.
 - `update.py` e as pastas `plasmoid/`, `src/` e `tests/` ficam onde estão.
-- Sem mudança por enquanto, até decisão do mantenedor: LICENSE e a branch remota
-  `minhas-alteracoes`, já contida na `main`.
+- LICENSE fica como está até decisão do mantenedor.
 
 ## 6. Histórico
 
@@ -56,6 +51,4 @@ dados pessoais nem credenciais.
 | 2027-01-01 | Claude Code | `chore/organize-repo`, sobre `c6ebb7e` | Auditoria e organização do repositório | Revisar e integrar a branch; habilitar o CI |
 | 2027-01-01 | Claude Code | `ci/qml-tests`, sobre `c6ebb7e` | Testes QML no CI, depois de o mantenedor habilitar o Actions | Revisar e integrar o #8 e o #9 |
 | 2027-01-01 | Claude Code | `chore/release-0.4.0`, sobre `ba30cd7` | #8 e #9 integrados; 0.4.0 preparada | Testar no Plasma, integrar e publicar o release |
-
-[#8]: https://github.com/cwdalmeida/ai-stamina-kde/pull/8
-[#9]: https://github.com/cwdalmeida/ai-stamina-kde/pull/9
+| 2027-01-01 | Claude Code | `main`, em `0175af2` | 0.4.0 publicada; branches já integradas excluídas | Combinar a próxima tarefa |
