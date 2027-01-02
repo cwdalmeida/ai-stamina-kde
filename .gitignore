@@ -23,8 +23,13 @@ dist/
 # Editor / OS
 .idea/
 .vscode/
+.claude/settings.local.json
 *.swp
 .DS_Store
+
+# Folder icon for Dolphin: a copy of plasmoid/contents/images/ai-stamina.png
+.directory
+/ai-stamina-kde.png
 
 # Local runtime / secrets (never commit tokens or captured API samples)
 *.local

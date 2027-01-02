@@ -1,3 +1,7 @@
+> **Documento arquivado.** Descreve o antigo aplicativo de bandeja em PySide6,
+> de maio de 2026, que não existe mais. Não siga as instruções abaixo; a
+> arquitetura atual está em [ARCHITECTURE.md](../ARCHITECTURE.md).
+
 # ai-usage-kde — Design Spec
 
 - **Date:** 2026-05-30
