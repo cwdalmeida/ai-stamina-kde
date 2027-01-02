@@ -51,11 +51,13 @@ is one. It never installs anything by itself. To update:
 
 ```bash
 cd ai-stamina-kde
-git pull
-./scripts/install.sh --restart-plasma
+python3 update.py
 ```
 
-Your settings are kept.
+The script switches to `main`, pulls, reinstalls, restarts Plasma, and checks the
+installed versions. Add `--no-restart` to leave Plasma running. By hand, run
+`git pull` and then `./scripts/install.sh --restart-plasma`. Your settings are
+kept either way.
 
 ### Uninstall
 
@@ -349,9 +351,24 @@ source .venv/bin/activate
 python -m pip install -e ".[test]"
 QT_QPA_PLATFORM=offscreen python -m pytest
 python3 -m compileall -q src
-qmllint plasmoid/contents/ui/*.qml
+/usr/lib/qt6/bin/qmllint plasmoid/contents/ui/*.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/qml
 ```
+
+### Project layout
+
+| Path | What it holds |
+| --- | --- |
+| [`plasmoid/`](plasmoid) | The Plasma widget, in QML and JavaScript |
+| [`src/ai_stamina_kde/`](src/ai_stamina_kde) | The Python helper that reads the limits |
+| [`tests/`](tests) | Python tests, with the QML ones in `tests/qml` |
+| [`scripts/install.sh`](scripts/install.sh), [`update.py`](update.py) | Install and update |
+| [`docs/`](docs) | Architecture, privacy, provider contracts, and archived plans |
+
+These are in Brazilian Portuguese: [AGENTS.md](AGENTS.md) has the project's
+conventions, [ARCHITECTURE.md](docs/ARCHITECTURE.md) how the parts fit together,
+[PROGRESS.md](PROGRESS.md) the current state of the work, and
+[CHANGELOG.md](CHANGELOG.md) what changed in each version.
 
 The screenshots use made-up plans, quota values, and token counts; no real
 credentials or account usage are included.

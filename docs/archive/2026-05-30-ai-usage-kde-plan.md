@@ -1,3 +1,7 @@
+> **Documento arquivado.** Descreve o antigo aplicativo de bandeja em PySide6,
+> de maio de 2026, que não existe mais. Não siga as instruções abaixo; a
+> arquitetura atual está em [ARCHITECTURE.md](../ARCHITECTURE.md).
+
 # ai-usage-kde Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

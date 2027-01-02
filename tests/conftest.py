@@ -2,7 +2,7 @@ import os
 import sys
 from pathlib import Path
 
-# Headless Qt for any test that touches PySide6.
+# Keeps anything that loads Qt from needing a display.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 SRC = Path(__file__).resolve().parent.parent / "src"
